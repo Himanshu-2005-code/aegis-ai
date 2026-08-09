@@ -39,3 +39,10 @@ def get_repository(
     )
 
     return db.scalar(statement)
+
+def get_repositories(
+    db: Session,
+) -> list[Repository]:
+    statement = select(Repository).order_by(Repository.id)
+
+    return list(db.scalars(statement).all())
