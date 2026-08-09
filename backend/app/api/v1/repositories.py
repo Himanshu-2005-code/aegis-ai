@@ -3,7 +3,11 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.schemas.repository import RepositoryCreate, RepositoryResponse
-from app.services.repository import create_repository, get_repository
+from app.services.repository import (
+    create_repository,
+    get_repositories,
+    get_repository,
+)
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
 
@@ -24,6 +28,16 @@ def create_repository_endpoint(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
         )
+
+
+@router.get(
+    "",
+    response_model=list[RepositoryResponse],
+)
+def get_repositories_endpoint(
+    db: Session = Depends(get_db),
+):
+    return get_repositories(db)
 
 
 @router.get(
