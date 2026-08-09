@@ -10,6 +10,12 @@ class RepositoryCreate(BaseModel):
     url: HttpUrl
 
 
+class RepositoryUpdate(BaseModel):
+    owner: str | None = None
+    name: str | None = None
+    url: HttpUrl | None = None
+
+
 class RepositoryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -3,8 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.repository import Repository
-from app.schemas.repository import RepositoryCreate
-
+from app.schemas.repository import RepositoryCreate, RepositoryUpdate
 
 def create_repository(
     db: Session,
@@ -40,9 +39,48 @@ def get_repository(
 
     return db.scalar(statement)
 
+def update_repository(
+    db: Session,
+    repository_id: int,
+    repository_data: RepositoryUpdate,
+) -> Repository | None:
+    repository = get_repository(db, repository_id)
+
+    if repository is None:
+        return None
+
+    update_data = repository_data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        if field == "url":
+            value = str(value)
+
+        setattr(repository, field, value)
+
+    db.commit()
+    db.refresh(repository)
+
+    return repository
+
+
 def get_repositories(
     db: Session,
 ) -> list[Repository]:
     statement = select(Repository).order_by(Repository.id)
 
     return list(db.scalars(statement).all())
+
+
+def delete_repository(
+    db: Session,
+    repository_id: int,
+) -> bool:
+    repository = get_repository(db, repository_id)
+
+    if repository is None:
+        return False
+
+    db.delete(repository)
+    db.commit()
+
+    return True
