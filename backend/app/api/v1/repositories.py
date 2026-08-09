@@ -5,6 +5,7 @@ from app.db.session import get_db
 from app.schemas.repository import RepositoryCreate, RepositoryResponse
 from app.services.repository import (
     create_repository,
+    delete_repository,
     get_repositories,
     get_repository,
 )
@@ -57,3 +58,21 @@ def get_repository_endpoint(
         )
 
     return repository
+
+
+
+@router.delete(
+    "/{repository_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_repository_endpoint(
+    repository_id: int,
+    db: Session = Depends(get_db),
+):
+    deleted = delete_repository(db, repository_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Repository not found",
+        )
