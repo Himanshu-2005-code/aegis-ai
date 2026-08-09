@@ -17,7 +17,13 @@ def create_repository_endpoint(
     repository_data: RepositoryCreate,
     db: Session = Depends(get_db),
 ):
-    return create_repository(db, repository_data)
+    try:
+        return create_repository(db, repository_data)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
 
 
 @router.get(

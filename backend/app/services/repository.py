@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.repository import Repository
@@ -17,7 +18,13 @@ def create_repository(
     )
 
     db.add(repository)
-    db.commit()
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise ValueError("Repository with this github_id already exists")
+
     db.refresh(repository)
 
     return repository
