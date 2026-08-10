@@ -1,0 +1,38 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_create_repository():
+    response = client.post(
+        "/api/v1/repositories",
+        json={
+            "github_id": 987654329,
+            "owner": "Himanshu-2005-code",
+            "name": "test-repository-1",
+            "url": "https://github.com/Himanshu-2005-code/test-repository-1",
+        },
+    )
+
+    assert response.status_code == 201
+
+    data = response.json()
+
+    assert data["github_id"] == 987654329
+    assert data["owner"] == "Himanshu-2005-code"
+    assert data["name"] == "test-repository-1"
+    assert data["url"] == "https://github.com/Himanshu-2005-code/test-repository-1"
+    assert "id" in data
+    assert "created_at" in data
+
+def test_list_repositories():
+    response = client.get("/api/v1/repositories")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert isinstance(data, list)
+    assert len(data) >= 1
