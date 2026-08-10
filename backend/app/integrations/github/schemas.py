@@ -7,4 +7,3 @@ class GitHubRepository(BaseModel):
     full_name: str
     owner: str
     html_url: HttpUrl
-    private: bool
