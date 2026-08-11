@@ -8,6 +8,17 @@ from app.services.github import (
     get_github_repository,
     import_github_repository,
 )
+from app.integrations.github.schemas import (
+    GitHubPullRequest,
+    GitHubRepository,
+)
+
+from app.services.github import (
+    get_github_pull_request,
+    get_github_repository,
+    import_github_repository,
+)
+
 
 router = APIRouter(prefix="/github", tags=["github"])
 
@@ -37,5 +48,20 @@ def import_github_repository_endpoint(
         db,
         owner,
         name,
+    )
+
+@router.get(
+    "/repositories/{owner}/{name}/pulls/{number}",
+    response_model=GitHubPullRequest,
+)
+def get_github_pull_request_endpoint(
+    owner: str,
+    name: str,
+    number: int,
+):
+    return get_github_pull_request(
+        owner,
+        name,
+        number,
     )
 
