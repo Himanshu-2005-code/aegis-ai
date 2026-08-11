@@ -1,6 +1,9 @@
 import httpx
 
-from app.integrations.github.schemas import GitHubRepository
+from app.integrations.github.schemas import (
+    GitHubPullRequest,
+    GitHubRepository,
+)
 
 
 class GitHubClient:
@@ -35,6 +38,29 @@ class GitHubClient:
             full_name=data["full_name"],
             owner=data["owner"]["login"],
             html_url=data["html_url"],
+        )
+
+    def get_pull_request(
+        self,
+        owner: str,
+        name: str,
+        number: int,
+    ) -> GitHubPullRequest:
+        response = self.client.get(
+            f"/repos/{owner}/{name}/pulls/{number}",
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        return GitHubPullRequest(
+            number=data["number"],
+            title=data["title"],
+            body=data["body"],
+            state=data["state"],
+            html_url=data["html_url"],
+            user=data["user"]["login"],
         )
 
     def close(self) -> None:
