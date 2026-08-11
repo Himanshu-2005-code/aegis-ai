@@ -17,6 +17,8 @@ from app.services.github import (
     get_github_pull_request,
     get_github_repository,
     import_github_repository,
+    # add import pull request service
+    import_github_pull_request,
 )
 
 
@@ -64,4 +66,23 @@ def get_github_pull_request_endpoint(
         name,
         number,
     )
+
+
+@router.post(
+    "/repositories/{owner}/{name}/pulls/{number}/import",
+    response_model=GitHubPullRequest,
+    status_code=201,
+)
+def import_github_pull_request_endpoint(
+    owner: str,
+    name: str,
+    number: int,
+    db: Session = Depends(get_db),
+):
+    """Import a GitHub pull request and persist it associated with the imported repository.
+    Returns the persisted pull request representation (Pydantic model mirrors GitHubPullRequest for now).
+    """
+    pr = import_github_pull_request(db, owner, name, number)
+
+    return pr
 
