@@ -1,7 +1,14 @@
+from fastapi.testclient import TestClient
 
-def test_get_github_repository(client):
+from app.main import app
+
+
+client = TestClient(app)
+
+
+def test_get_github_repository():
     response = client.get(
-        "/api/v1/github/repositories/psf/requests"
+        "/api/v1/github/repositories/psf/requests",
     )
 
     assert response.status_code == 200
