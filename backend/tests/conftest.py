@@ -1,14 +1,13 @@
 import os
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from fastapi.testclient import TestClient
 
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
@@ -36,10 +35,24 @@ def setup_database():
     Base.metadata.drop_all(bind=engine)
 
 
+@pytest.fixture(autouse=True)
+def clean_database():
+    db = TestingSessionLocal()
+
+    try:
+        for table in reversed(Base.metadata.sorted_tables):
+            db.execute(table.delete())
+
+        db.commit()
+    finally:
+        db.close()
+
+
 @pytest.fixture
 def client():
     def override_get_db():
         db = TestingSessionLocal()
+
         try:
             yield db
         finally:

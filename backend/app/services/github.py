@@ -1,7 +1,10 @@
 from sqlalchemy.orm import Session
 
 from app.integrations.github.client import GitHubClient
-from app.integrations.github.schemas import GitHubRepository
+from app.integrations.github.schemas import (
+    GitHubPullRequest,
+    GitHubRepository,
+)
 from app.schemas.repository import RepositoryCreate, RepositoryResponse
 from app.services.repository import create_repository
 
@@ -14,6 +17,23 @@ def get_github_repository(
 
     try:
         return client.get_repository(owner, name)
+    finally:
+        client.close()
+
+
+def get_github_pull_request(
+    owner: str,
+    name: str,
+    number: int,
+) -> GitHubPullRequest:
+    client = GitHubClient()
+
+    try:
+        return client.get_pull_request(
+            owner,
+            name,
+            number,
+        )
     finally:
         client.close()
 
