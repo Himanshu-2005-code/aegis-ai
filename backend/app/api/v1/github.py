@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.integrations.github.schemas import GitHubRepository
 from app.schemas.repository import RepositoryResponse
+from app.schemas.pull_request import PullRequestResponse
 from app.services.github import (
     get_github_repository,
     import_github_repository,
@@ -17,7 +18,6 @@ from app.services.github import (
     get_github_pull_request,
     get_github_repository,
     import_github_repository,
-    # add import pull request service
     import_github_pull_request,
 )
 
@@ -70,7 +70,7 @@ def get_github_pull_request_endpoint(
 
 @router.post(
     "/repositories/{owner}/{name}/pulls/{number}/import",
-    response_model=GitHubPullRequest,
+    response_model=PullRequestResponse,
     status_code=201,
 )
 def import_github_pull_request_endpoint(
@@ -80,9 +80,15 @@ def import_github_pull_request_endpoint(
     db: Session = Depends(get_db),
 ):
     """Import a GitHub pull request and persist it associated with the imported repository.
-    Returns the persisted pull request representation (Pydantic model mirrors GitHubPullRequest for now).
+    Returns the persisted PullRequestResponse.
     """
-    pr = import_github_pull_request(db, owner, name, number)
+    try:
+        pr = import_github_pull_request(db, owner, name, number)
+    except ValueError as exc:
+        from fastapi import HTTPException, status
+
+        # Treat service-level ValueError as a not-found for GitHub resources
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
 
     return pr
 
