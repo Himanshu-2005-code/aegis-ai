@@ -13,7 +13,11 @@ def create_repository(
         github_id=repository_data.github_id,
         owner=repository_data.owner,
         name=repository_data.name,
+        full_name=repository_data.full_name,
         url=str(repository_data.url),
+        description=repository_data.description,
+        default_branch=repository_data.default_branch,
+        status=repository_data.status,
     )
 
     db.add(repository)
@@ -23,9 +27,10 @@ def create_repository(
     except IntegrityError:
         db.rollback()
         # If a repository with this github_id already exists, return it instead of raising
-        existing = get_repository_by_github_id(db, repository_data.github_id)
-        if existing is not None:
-            return existing
+        if repository_data.github_id is not None:
+            existing = get_repository_by_github_id(db, repository_data.github_id)
+            if existing is not None:
+                return existing
         # Re-raise if it's a different integrity error
         raise
 
@@ -44,17 +49,6 @@ def get_repository(
 
     return db.scalar(statement)
 
-
-def get_repository_by_github_id(
-    db: Session,
-    github_id: int,
-) -> Repository | None:
-    """Return a repository matching the given GitHub ID, or None if not found."""
-    statement = select(Repository).where(
-        Repository.github_id == github_id
-    )
-
-    return db.scalar(statement)
 
 def get_repository_by_github_id(
     db: Session,
