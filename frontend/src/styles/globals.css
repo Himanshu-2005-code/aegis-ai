@@ -2,25 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --aegis-surface: #0b1020;
-  --aegis-surface-2: #0f1724;
-  --aegis-accent: #43c7ff;
-  --aegis-accent-2: #7c3aed;
-}
+@import './tokens.css';
 
 html, body, #__next {
   height: 100%;
 }
 
-body {
-  background: linear-gradient(180deg, var(--aegis-surface) 0%, #050714 100%);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+:root {
+  color-scheme: dark;
 }
 
+body {
+  background: linear-gradient(180deg, var(--aegis-surface) 0%, var(--aegis-bg) 100%);
+  font-family: var(--font-sans);
+  color: var(--aegis-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Utility aliases for tokens */
 .bg-aegis-surface { background-color: var(--aegis-surface); }
 .bg-aegis-surface2 { background-color: var(--aegis-surface-2); }
 .bg-aegis-accent { background-color: var(--aegis-accent); }
 .text-aegis-accent { color: var(--aegis-accent); }
 
 .rounded-glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.04); }
+
+/* Headings */
+.h-hero { font-size: var(--text-hero); line-height: 1.05; font-weight: 700; }
+.h-lg { font-size: var(--text-lg); font-weight: 600; }
+
+/* Subtle focus styles */
+:focus {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 3px var(--aegis-glow);
+  border-radius: var(--radius-sm);
+}
+
