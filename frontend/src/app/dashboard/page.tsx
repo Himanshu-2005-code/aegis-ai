@@ -1,27 +1,43 @@
 import Link from 'next/link';
+import Shell from '../../components/layout/Shell';
+import Button from '../../components/ui/Button';
+import DashboardMetrics from '../../components/dashboard/DashboardMetrics';
+import RecentPullRequestsCard from '../../components/dashboard/RecentPullRequestsCard';
+import RepositorySnapshotCard from '../../components/dashboard/RepositorySnapshotCard';
+import AgentActivityCard from '../../components/dashboard/AgentActivityCard';
+import TimelineCard from '../../components/dashboard/TimelineCard';
+import QuickActionsCard from '../../components/dashboard/QuickActionsCard';
+import SectionHeader from '../../components/ui/SectionHeader';
 
 export default function DashboardPage() {
   return (
-    <div className="min-h-screen p-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-semibold">Workspace Dashboard</h1>
-          <div className="flex gap-4">
-            <Link href="/app/import" className="px-4 py-2 bg-aegis-accent text-black rounded">Import Repo</Link>
+    <Shell
+      title="Overview / Dashboard"
+      subtitle="Repository, pull-request, and analysis activity at a glance"
+      headerActions={
+        <Link href="/import">
+          <Button size="sm">Import Repository</Button>
+        </Link>
+      }
+    >
+      <div className="space-y-6">
+        <SectionHeader
+          title="Workspace Overview"
+          description="High-level health indicators across repositories, pull requests, and analysis agents."
+        />
+        <DashboardMetrics />
+        <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="space-y-6 xl:col-span-8">
+            <RecentPullRequestsCard />
+            <TimelineCard />
           </div>
-        </header>
-
-        <section className="grid grid-cols-12 gap-6">
-          <div className="col-span-8">
-            <div className="p-6 bg-aegis-surface2 rounded-lg border border-white/6">Recent Pull Requests (placeholder)</div>
-            <div className="mt-6 p-6 bg-aegis-surface2 rounded-lg border border-white/6">AI Activity (placeholder)</div>
-          </div>
-          <aside className="col-span-4">
-            <div className="p-6 bg-aegis-surface2 rounded-lg border border-white/6">Repositories Summary (placeholder)</div>
-            <div className="mt-6 p-6 bg-aegis-surface2 rounded-lg border border-white/6">Findings Summary (placeholder)</div>
+          <aside className="space-y-6 xl:col-span-4">
+            <RepositorySnapshotCard />
+            <AgentActivityCard />
+            <QuickActionsCard />
           </aside>
         </section>
       </div>
-    </div>
+    </Shell>
   );
 }

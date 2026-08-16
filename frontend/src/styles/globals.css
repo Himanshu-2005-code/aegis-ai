@@ -20,6 +20,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 /* Utility aliases for tokens */
 .bg-aegis-surface { background-color: var(--aegis-surface); }
 .bg-aegis-surface2 { background-color: var(--aegis-surface-2); }
@@ -39,3 +43,36 @@ body {
   border-radius: var(--radius-sm);
 }
 
+.aegis-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 30px 30px;
+  mask-image: radial-gradient(circle at 50% 35%, black 30%, transparent 78%);
+}
+
+.aegis-particles {
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(67, 199, 255, 0.38) 1px, transparent 1px),
+    radial-gradient(circle at 75% 22%, rgba(124, 58, 237, 0.30) 1px, transparent 1px),
+    radial-gradient(circle at 56% 70%, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+  background-size: 260px 260px, 320px 320px, 180px 180px;
+  animation: aegisDrift 22s linear infinite;
+  opacity: 0.4;
+}
+
+@keyframes aegisDrift {
+  0% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-10px) translateX(6px); }
+  100% { transform: translateY(0) translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aegis-particles {
+    animation: none;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+}
