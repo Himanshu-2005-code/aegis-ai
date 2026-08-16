@@ -34,6 +34,9 @@ function isRouteActive(pathname: string, href: string): boolean {
   if (href === '/dashboard') {
     return pathname === '/dashboard';
   }
+  if (href === '/pull-requests' && pathname.includes('/pulls/')) {
+    return true;
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

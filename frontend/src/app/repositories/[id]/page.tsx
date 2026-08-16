@@ -1,77 +1,83 @@
-"use client";
-
-import React, { useEffect, useState } from 'react';
-import { getRepository } from '../../../lib/api/repositories';
 import Shell from '../../../components/layout/Shell';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/Card';
+import EmptyState from '../../../components/ui/EmptyState';
+import MetricCard from '../../../components/ui/MetricCard';
+import RepositoryOverviewPanel from '../../../components/repositories/RepositoryOverviewPanel';
+import {
+  getMockRepositoryById,
+  listMockFindingsByPullRequest,
+  listMockPullRequestsByRepository,
+} from '../../../lib/data/mockAegisService';
 
-export default function RepositoryPage({ params }: any) {
-  const repoId = parseInt(params.id || '1', 10);
-  const [repo, setRepo] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+type RepositoryPageProps = {
+  params: {
+    id: string;
+  };
+};
 
-  useEffect(() => {
-    let mounted = true;
-    const fetch = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getRepository(repoId);
-        if (mounted) setRepo(data);
-      } catch (err: any) {
-        setError(err?.response?.data?.detail || err?.message || 'Failed to load repository');
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
+export default function RepositoryPage({ params }: RepositoryPageProps) {
+  const repositoryId = Number(params.id);
+  const repository = getMockRepositoryById(repositoryId);
 
-    fetch();
-    return () => { mounted = false; };
-  }, [repoId]);
+  if (!repository) {
+    return (
+      <Shell title="Repository" subtitle="Overview">
+        <EmptyState
+          title="Repository not found"
+          description="This prototype currently uses mock repository data. Verify the repository id in the URL."
+        />
+      </Shell>
+    );
+  }
+
+  const pullRequests = listMockPullRequestsByRepository(repository.id);
+  const totalFindings = pullRequests.reduce((sum, pr) => {
+    const findings = listMockFindingsByPullRequest(pr.id);
+    return sum + findings.length;
+  }, 0);
+
+  const openPullRequests = pullRequests.filter((pr) => pr.state === 'open').length;
 
   return (
     <Shell
-      title={repo ? repo.name : `Repository ${params.id}`}
-      subtitle="Repository details, pull requests and analysis readiness"
+      title={repository.fullName}
+      subtitle="Repository metadata, pull requests, and analysis summary"
     >
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Pull Requests</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {loading && <div>Loading repository...</div>}
-              {error && <div className="text-red-400">{error}</div>}
-              {!loading && repo && (
-                <div className="rounded-md bg-[var(--aegis-surface)] p-4">
-                  <div className="text-sm text-gray-300">Full name: {repo.full_name || repo.owner}</div>
-                  <div className="text-sm text-gray-300">
-                    URL:{' '}
-                    <a href={repo.url} className="text-aegis-accent">
-                      {repo.url}
-                    </a>
-                  </div>
-                  <div className="text-sm text-gray-300">Default branch: {repo.default_branch || 'main'}</div>
-                  <p className="mt-3 text-gray-300">{repo.description}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+      <section className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard label="Open Pull Requests" value={openPullRequests} />
+          <MetricCard label="Tracked Findings" value={totalFindings} />
+          <MetricCard
+            label="Last Activity"
+            value={new Date(repository.latestActivityAt).toLocaleDateString()}
+          />
         </div>
-        <aside className="xl:col-span-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>AI Analysis</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-gray-300">
-                AI analysis will be available in the next development stage. The system will run analysis agents against pull requests and changed files, producing findings with severity, confidence and evidence.
-              </p>
-            </CardContent>
-          </Card>
-        </aside>
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="xl:col-span-8">
+            <RepositoryOverviewPanel repository={repository} recentPullRequests={pullRequests} />
+          </div>
+          <aside className="space-y-6 xl:col-span-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Analysis Statistics</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm text-[var(--aegis-muted)]">
+                <p>Repository status: {repository.status}</p>
+                <p>Language: {repository.language}</p>
+                <p>PRs in pipeline: {repository.pullRequestCount}</p>
+                <p>Recent findings: {totalFindings}</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>AI Analysis</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm text-[var(--aegis-muted)]">
+                AI analysis panels currently use prototype data. Live analysis, changed-file ingestion, and persisted findings integration will connect in the next backend stage.
+              </CardContent>
+            </Card>
+          </aside>
+        </div>
       </section>
     </Shell>
   );
