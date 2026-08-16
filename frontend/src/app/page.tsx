@@ -10,7 +10,7 @@ export default function Home() {
             <p className="text-lg text-gray-300 mb-6">Automated code analysis, evidence-backed findings, and developer-grade insights.</p>
 
             <div className="flex gap-4">
-              <Link href="/app/dashboard" className="px-6 py-3 bg-aegis-accent text-black rounded-md font-medium">Open Workspace</Link>
+              <Link href="/dashboard" className="px-6 py-3 bg-aegis-accent text-black rounded-md font-medium">Open Workspace</Link>
               <a href="#features" className="px-6 py-3 border border-gray-700 rounded-md text-gray-200">Learn more</a>
             </div>
           </div>

@@ -3,6 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { listRepositories, createRepository, Repository as RepoType } from '../../lib/api/repositories';
+import Shell from '../../components/layout/Shell';
+import Button from '../../components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 
 export default function RepositoriesPage() {
   const [repos, setRepos] = useState<RepoType[] | null>(null);
@@ -61,64 +64,67 @@ export default function RepositoriesPage() {
   };
 
   return (
-    <div className="min-h-screen p-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-semibold">Repositories</h1>
-        </header>
+    <Shell title="Repositories" subtitle="Connected sources and import state">
+      <section className="mb-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add Repository</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label className="block text-sm text-gray-300">Name</label>
+                <input name="name" value={form.name} onChange={handleChange} required className="mt-1 w-full rounded-md border border-white/10 bg-transparent p-2 text-sm text-[var(--aegis-text)]" />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-300">Full name</label>
+                <input name="full_name" value={form.full_name} onChange={handleChange} className="mt-1 w-full rounded-md border border-white/10 bg-transparent p-2 text-sm text-[var(--aegis-text)]" />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-300">URL</label>
+                <input name="url" value={form.url} onChange={handleChange} required className="mt-1 w-full rounded-md border border-white/10 bg-transparent p-2 text-sm text-[var(--aegis-text)]" />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-300">Default branch</label>
+                <input name="default_branch" value={form.default_branch} onChange={handleChange} className="mt-1 w-full rounded-md border border-white/10 bg-transparent p-2 text-sm text-[var(--aegis-text)]" />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm text-gray-300">Description</label>
+                <textarea name="description" value={form.description} onChange={handleChange} className="mt-1 w-full rounded-md border border-white/10 bg-transparent p-2 text-sm text-[var(--aegis-text)]" />
+              </div>
+              <div className="md:col-span-2 flex items-center justify-end">
+                <Button type="submit" disabled={submitting} size="sm">
+                  {submitting ? 'Adding...' : 'Add Repository'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+        {error && <div className="mt-2 text-red-400">{error}</div>}
+      </section>
 
-        <section className="mb-8">
-          <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4 bg-aegis-surface2 p-6 rounded-md border border-white/6">
-            <div>
-              <label className="block text-sm text-gray-300">Name</label>
-              <input name="name" value={form.name} onChange={handleChange} required className="w-full mt-1 p-2 rounded bg-transparent border border-white/6" />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-300">Full name</label>
-              <input name="full_name" value={form.full_name} onChange={handleChange} className="w-full mt-1 p-2 rounded bg-transparent border border-white/6" />
-            </div>
-
-            <div>
-              <label className="block text-sm text-gray-300">URL</label>
-              <input name="url" value={form.url} onChange={handleChange} required className="w-full mt-1 p-2 rounded bg-transparent border border-white/6" />
-            </div>
-
-            <div>
-              <label className="block text-sm text-gray-300">Default branch</label>
-              <input name="default_branch" value={form.default_branch} onChange={handleChange} className="w-full mt-1 p-2 rounded bg-transparent border border-white/6" />
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-sm text-gray-300">Description</label>
-              <textarea name="description" value={form.description} onChange={handleChange} className="w-full mt-1 p-2 rounded bg-transparent border border-white/6" />
-            </div>
-
-            <div className="col-span-2 flex items-center justify-end">
-              <button type="submit" disabled={submitting} className="px-4 py-2 bg-aegis-accent text-black rounded">{submitting ? 'Adding...' : 'Add Repository'}</button>
-            </div>
-          </form>
-          {error && <div className="mt-2 text-red-400">{error}</div>}
-        </section>
-
-        <section>
-          {loading && <div>Loading...</div>}
-          {!loading && repos && repos.length === 0 && <div>No repositories yet.</div>}
-          {!loading && repos && repos.length > 0 && (
-            <div className="grid grid-cols-3 gap-6">
-              {repos.map((r) => (
-                <Link key={r.id} href={`/repositories/${r.id}`} className="p-6 bg-aegis-surface2 rounded-lg border border-white/6 hover:shadow">
-                  <h3 className="font-semibold text-lg">{r.name}</h3>
-                  <div className="text-sm text-gray-400">{r.full_name || r.owner}</div>
-                  <p className="mt-2 text-sm text-gray-300">{r.description}</p>
-                  <div className="mt-3 text-xs text-gray-500">Default branch: {r.default_branch || 'main'}</div>
-                  <div className="mt-1 text-xs text-gray-500">Status: {r.status || 'unknown'}</div>
-                </Link>
-              ))}
-            </div>
-          )}
-          {!loading && error && <div className="text-red-400">{error}</div>}
-        </section>
-      </div>
-    </div>
+      <section>
+        {loading && <div>Loading...</div>}
+        {!loading && repos && repos.length === 0 && <div>No repositories yet.</div>}
+        {!loading && repos && repos.length > 0 && (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {repos.map((r) => (
+              <Link key={r.id} href={`/repositories/${r.id}`}>
+                <Card className="h-full">
+                  <CardContent className="space-y-2 p-6">
+                    <h3 className="text-lg font-semibold">{r.name}</h3>
+                    <div className="text-sm text-gray-400">{r.full_name || r.owner}</div>
+                    <p className="text-sm text-gray-300">{r.description}</p>
+                    <div className="pt-2 text-xs text-gray-500">Default branch: {r.default_branch || 'main'}</div>
+                    <div className="text-xs text-gray-500">Status: {r.status || 'unknown'}</div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+        {!loading && error && <div className="text-red-400">{error}</div>}
+      </section>
+    </Shell>
   );
 }
