@@ -1,5 +1,7 @@
 import {
   mockAgentActivity,
+  mockAnalysisStages,
+  mockDiffFiles,
   mockFindings,
   mockPullRequests,
   mockRepositories,
@@ -7,6 +9,8 @@ import {
 } from '../mock/aegisData';
 import type {
   AgentActivity,
+  AnalysisStage,
+  DiffFile,
   Finding,
   PullRequestSummary,
   RepositorySummary,
@@ -46,6 +50,14 @@ export function listMockAgentActivity(): AgentActivity[] {
 
 export function listMockTimelineEvents(): TimelineEvent[] {
   return mockTimelineEvents;
+}
+
+export function listMockAnalysisStages(): AnalysisStage[] {
+  return mockAnalysisStages;
+}
+
+export function listMockDiffFiles(): DiffFile[] {
+  return mockDiffFiles;
 }
 
 export function getRepositoryCounts() {
