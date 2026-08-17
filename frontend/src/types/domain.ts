@@ -1,6 +1,8 @@
-export type Severity = 'critical' | 'high' | 'medium' | 'low';
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 export type AnalysisStatus = 'queued' | 'running' | 'completed' | 'failed';
 export type PullRequestState = 'open' | 'merged' | 'closed';
+export type DiffLineType = 'added' | 'removed' | 'context';
+export type AnalysisStageStatus = 'completed' | 'running' | 'pending';
 
 export type RepositorySummary = {
   id: number;
@@ -53,6 +55,30 @@ export type Finding = {
   line: number;
   agent: string;
   confidence: number;
+  status?: 'open' | 'triaged' | 'fixed' | 'dismissed';
+};
+
+export type DiffLine = {
+  type: DiffLineType;
+  oldLineNumber?: number;
+  newLineNumber?: number;
+  content: string;
+};
+
+export type DiffFile = {
+  id: string;
+  path: string;
+  additions: number;
+  deletions: number;
+  lines: DiffLine[];
+};
+
+export type AnalysisStage = {
+  id: string;
+  label: string;
+  status: AnalysisStageStatus;
+  progress: number;
+  detail: string;
 };
 
 export type AgentActivity = {
