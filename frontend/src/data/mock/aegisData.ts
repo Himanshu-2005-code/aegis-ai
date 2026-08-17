@@ -1,5 +1,7 @@
 import type {
   AgentActivity,
+  AnalysisStage,
+  DiffFile,
   Finding,
   PullRequestSummary,
   RepositorySummary,
@@ -266,5 +268,95 @@ export const mockTimelineEvents: TimelineEvent[] = [
     title: 'Review draft assembled',
     detail: 'Evidence summary prepared for developer review',
     timestamp: '2026-08-16T08:41:00.000Z',
+  },
+];
+
+export const mockAnalysisStages: AnalysisStage[] = [
+  {
+    id: 'queued',
+    label: 'Queued',
+    status: 'completed',
+    progress: 100,
+    detail: 'Review task scheduled in the runtime queue',
+  },
+  {
+    id: 'fetching',
+    label: 'Fetching repository',
+    status: 'completed',
+    progress: 100,
+    detail: 'Repository metadata and diff payload resolved',
+  },
+  {
+    id: 'analyzing',
+    label: 'Analyzing changes',
+    status: 'running',
+    progress: 74,
+    detail: 'Static checks and diff heuristics running',
+  },
+  {
+    id: 'agents',
+    label: 'Running agents',
+    status: 'pending',
+    progress: 32,
+    detail: 'Security and performance agents are in flight',
+  },
+  {
+    id: 'findings',
+    label: 'Generating findings',
+    status: 'pending',
+    progress: 0,
+    detail: 'Evidence is being distilled into review-ready summaries',
+  },
+  {
+    id: 'review',
+    label: 'Review complete',
+    status: 'pending',
+    progress: 0,
+    detail: 'Developer review package pending final approval',
+  },
+];
+
+export const mockDiffFiles: DiffFile[] = [
+  {
+    id: 'session-validator',
+    path: 'requests/sessions.py',
+    additions: 11,
+    deletions: 4,
+    lines: [
+      { type: 'context', oldLineNumber: 200, newLineNumber: 200, content: 'def resolve_redirect_url(url, allow_list):' },
+      { type: 'removed', oldLineNumber: 203, newLineNumber: undefined, content: '    if parsed.hostname not in allow_list:' },
+      { type: 'removed', oldLineNumber: 204, newLineNumber: undefined, content: '        return None' },
+      { type: 'added', oldLineNumber: undefined, newLineNumber: 203, content: '    normalized = normalize_hostname(parsed.hostname)' },
+      { type: 'added', oldLineNumber: undefined, newLineNumber: 204, content: '    if normalized not in allow_list:' },
+      { type: 'added', oldLineNumber: undefined, newLineNumber: 205, content: '        return None' },
+      { type: 'context', oldLineNumber: 205, newLineNumber: 206, content: '    return parsed.geturl()' },
+    ],
+  },
+  {
+    id: 'adapters',
+    path: 'requests/adapters.py',
+    additions: 9,
+    deletions: 3,
+    lines: [
+      { type: 'context', oldLineNumber: 120, newLineNumber: 120, content: 'class HTTPAdapter:' },
+      { type: 'removed', oldLineNumber: 126, newLineNumber: undefined, content: '        self.cookies = cookie_jar' },
+      { type: 'added', oldLineNumber: undefined, newLineNumber: 126, content: '        self.cookies = cookie_jar.copy()' },
+      { type: 'context', oldLineNumber: 127, newLineNumber: 127, content: '        self.max_retries = retries' },
+      { type: 'context', oldLineNumber: 128, newLineNumber: 128, content: '        self._pool_manager = poolmanager' },
+    ],
+  },
+  {
+    id: 'retry-policy',
+    path: 'requests/models.py',
+    additions: 14,
+    deletions: 5,
+    lines: [
+      { type: 'context', oldLineNumber: 88, newLineNumber: 88, content: 'class PreparedRequest:' },
+      { type: 'added', oldLineNumber: undefined, newLineNumber: 91, content: '    def _resolve_retry_state(self, state):' },
+      { type: 'added', oldLineNumber: undefined, newLineNumber: 92, content: '        if state is None:' },
+      { type: 'added', oldLineNumber: undefined, newLineNumber: 93, content: '            return {}' },
+      { type: 'removed', oldLineNumber: 94, newLineNumber: undefined, content: '        return state' },
+      { type: 'context', oldLineNumber: 95, newLineNumber: 95, content: '    return self' },
+    ],
   },
 ];
