@@ -1,24 +1,30 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
-import Shell from '../../../../../components/layout/Shell';
 import AnalysisProgress from '../../../../../components/analysis/AnalysisProgress';
 import DiffViewer from '../../../../../components/diff/DiffViewer';
 import FindingsList from '../../../../../components/findings/FindingsList';
 import PullRequestHeader from '../../../../../components/pull-requests/PullRequestHeader';
+import Shell from '../../../../../components/layout/Shell';
 import Button from '../../../../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../../components/ui/Card';
 import EmptyState from '../../../../../components/ui/EmptyState';
+import LoadingState from '../../../../../components/ui/LoadingState';
 import MetricCard from '../../../../../components/ui/MetricCard';
 import Tabs from '../../../../../components/ui/Tabs';
+import { getAnalysisRun, createAnalysisRun, getPullRequest, listFindingsForPullRequest } from '../../../../../lib/api/pullRequests';
+import { getRepository } from '../../../../../lib/api/repositories';
+import { toAnalysisStageData, toFinding, toPullRequestSummary, normalizeAnalysisStatus } from '../../../../../lib/api/mappers';
 import {
   getMockPullRequest,
   listMockAnalysisStages,
   listMockDiffFiles,
   listMockFindingsByPullRequest,
 } from '../../../../../lib/data/mockAegisService';
+import type { AnalysisRun } from '../../../../../lib/api/types';
+import type { Finding, PullRequestSummary } from '../../../../../types/domain';
 
 type PullRequestDetailPageProps = {
   params: {
@@ -32,21 +38,100 @@ type PullRequestTab = 'overview' | 'files' | 'findings';
 export default function PullRequestDetailPage({ params }: PullRequestDetailPageProps) {
   const repositoryId = Number(params.id);
   const pullNumber = Number(params.number);
-  const pullRequest = getMockPullRequest(repositoryId, pullNumber);
+  const [pullRequest, setPullRequest] = useState<PullRequestSummary | null>(null);
+  const [findings, setFindings] = useState<Finding[]>([]);
+  const [analysisRun, setAnalysisRun] = useState<AnalysisRun | null>(null);
   const [activeTab, setActiveTab] = useState<PullRequestTab>('overview');
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isStartingAnalysis, setIsStartingAnalysis] = useState(false);
 
-  if (!pullRequest) {
-    return (
-      <Shell title="Pull Request" subtitle="Review Workspace">
-        <EmptyState
-          title="Pull request not found"
-          description="This page currently uses mock pull-request data. Verify repository id and PR number."
-        />
-      </Shell>
-    );
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadPullRequest() {
+      const fallbackPullRequest = getMockPullRequest(repositoryId, pullNumber);
+
+      try {
+        const backendRepository = await getRepository(repositoryId);
+        const backendPullRequest = await getPullRequest(repositoryId, pullNumber);
+        const backendFindings = await listFindingsForPullRequest(backendPullRequest.id);
+
+        if (!isMounted) {
+          return;
+        }
+
+        const mappedPullRequest = toPullRequestSummary(
+          backendPullRequest,
+          backendRepository.full_name || `${backendRepository.owner}/${backendRepository.name}`
+        );
+
+        setPullRequest(mappedPullRequest);
+        setFindings(backendFindings.map((finding) => toFinding(mappedPullRequest.id, finding)));
+        setAnalysisRun(null);
+        setApiError(null);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setPullRequest(fallbackPullRequest ?? null);
+        setFindings(fallbackPullRequest ? listMockFindingsByPullRequest(fallbackPullRequest.id) : []);
+        setApiError('The backend pull request endpoint is unavailable; showing the demo review workspace.');
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadPullRequest();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [repositoryId, pullNumber]);
+
+  useEffect(() => {
+    if (!analysisRun || !['queued', 'running'].includes(analysisRun.status.toLowerCase())) {
+      return undefined;
+    }
+
+    const interval = window.setInterval(async () => {
+      try {
+        const refreshedRun = await getAnalysisRun(analysisRun.id);
+        setAnalysisRun(refreshedRun);
+        setPullRequest((current) =>
+          current ? { ...current, analysisStatus: normalizeAnalysisStatus(refreshedRun.status) } : current
+        );
+      } catch {
+        // keep the queued state visible without crashing the page
+      }
+    }, 2500);
+
+    return () => window.clearInterval(interval);
+  }, [analysisRun]);
+
+  async function handleRunAnalysis() {
+    if (!pullRequest) {
+      return;
+    }
+
+    try {
+      setIsStartingAnalysis(true);
+      const createdAnalysis = await createAnalysisRun(pullRequest.id);
+      setAnalysisRun(createdAnalysis);
+      setPullRequest((current) =>
+        current ? { ...current, analysisStatus: normalizeAnalysisStatus(createdAnalysis.status) } : current
+      );
+      setApiError(null);
+    } catch {
+      setApiError('Unable to start the backend analysis run. Please try again in a moment.');
+    } finally {
+      setIsStartingAnalysis(false);
+    }
   }
 
-  const findings = listMockFindingsByPullRequest(pullRequest.id);
   const highRiskFindings = findings.filter((finding) => ['critical', 'high'].includes(finding.severity));
   const reviewScore = useMemo(() => {
     const weighted = findings.reduce((sum, finding) => {
@@ -56,19 +141,52 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
     return Math.max(60, 96 - weighted);
   }, [findings]);
 
+  const currentAnalysisStages = analysisRun ? toAnalysisStageData(analysisRun) : listMockAnalysisStages();
+
+  if (loading) {
+    return (
+      <Shell title="Pull Request" subtitle="Review Workspace">
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+          <LoadingState label="Loading pull request and findings..." />
+        </div>
+      </Shell>
+    );
+  }
+
+  if (!pullRequest) {
+    return (
+      <Shell title="Pull Request" subtitle="Review Workspace">
+        <EmptyState
+          title="Pull request not found"
+          description="Verify the repository id and PR number or check the backend availability."
+        />
+      </Shell>
+    );
+  }
+
   return (
     <Shell
       title={`PR #${pullRequest.number}`}
       subtitle="Changed files, analysis state, and findings review"
       headerActions={
-        <Link href={`/repositories/${repositoryId}`}>
-          <Button variant="secondary" size="sm">
-            Repository
+        <div className="flex items-center gap-2">
+          <Link href={`/repositories/${repositoryId}`}>
+            <Button variant="secondary" size="sm">
+              Repository
+            </Button>
+          </Link>
+          <Button size="sm" onClick={handleRunAnalysis} disabled={isStartingAnalysis}>
+            {isStartingAnalysis ? 'Starting analysis...' : 'Run Analysis'}
           </Button>
-        </Link>
+        </div>
       }
     >
       <div className="space-y-6">
+        {apiError ? (
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-200">
+            {apiError}
+          </div>
+        ) : null}
         <PullRequestHeader pullRequest={pullRequest} />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -105,17 +223,16 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-[var(--aegis-muted)]">
                   <p>
-                    Aegis analyzed this pull request across repository, diff, and agent contexts. The current
-                    review shows a mostly stable change set with a manageable list of actionable findings.
+                    Aegis is connected to the backend review workflow. This page loads the pull request and findings from
+                    the API, and the analysis action creates a queued backend analysis entry instead of pretending a live AI run has concluded.
                   </p>
                   <p>
-                    Risk posture remains <strong className="text-[var(--aegis-text)]">low-moderate</strong> due to
-                    one redirect validation issue and a small set of concurrency concerns in the retry path.
+                    {analysisRun ? `Analysis run #${analysisRun.id} is currently ${analysisRun.status}.` : 'No active backend analysis run has started yet.'}
                   </p>
                 </CardContent>
               </Card>
 
-              <AnalysisProgress stages={listMockAnalysisStages()} />
+              <AnalysisProgress stages={currentAnalysisStages} />
             </div>
 
             <aside className="space-y-6 xl:col-span-4">
@@ -160,7 +277,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-[var(--aegis-muted)]">Architectural check</span>
-                    <span className="text-sm text-cyan-300">In progress</span>
+                    <span className="text-sm text-cyan-300">{analysisRun ? analysisRun.status : 'Queued'}</span>
                   </div>
                 </CardContent>
               </Card>
