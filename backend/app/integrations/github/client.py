@@ -38,6 +38,8 @@ class GitHubClient:
             full_name=data["full_name"],
             owner=data["owner"]["login"],
             html_url=data["html_url"],
+            default_branch=data["default_branch"],
+            language=data.get("language"),
         )
 
     def get_pull_request(
@@ -61,6 +63,11 @@ class GitHubClient:
             state=data["state"],
             html_url=data["html_url"],
             user=data["user"]["login"],
+            source_branch=data["head"]["ref"],
+            target_branch=data["base"]["ref"],
+            changed_files=data["changed_files"],
+            additions=data["additions"],
+            deletions=data["deletions"],
         )
 
     def close(self) -> None:
