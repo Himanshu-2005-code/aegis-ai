@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     PORT: int = 8000
 
     DATABASE_URL: str = ""
+    POSTGRES_HOST: str = "localhost"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_DB: str = "aegis"
+    POSTGRES_USER: str = "postgres"
+    POSTGRES_PASSWORD: str = ""
 
     OPENAI_API_KEY: str = ""
 
@@ -22,6 +27,17 @@ class Settings(BaseSettings):
         env_file=".env",
         case_sensitive=True,
     )
+
+    @property
+    def database_url(self) -> str:
+        if self.DATABASE_URL:
+            return self.DATABASE_URL
+
+        return (
+            "postgresql+psycopg2://"
+            f"{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        )
 
 
 @lru_cache
