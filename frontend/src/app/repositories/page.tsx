@@ -1,21 +1,59 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 import Shell from '../../components/layout/Shell';
 import Button from '../../components/ui/Button';
-import SectionHeader from '../../components/ui/SectionHeader';
 import EmptyState from '../../components/ui/EmptyState';
-import RepositoryFilters from '../../components/repositories/RepositoryFilters';
+import LoadingState from '../../components/ui/LoadingState';
 import RepositoryCard from '../../components/repositories/RepositoryCard';
+import RepositoryFilters from '../../components/repositories/RepositoryFilters';
+import SectionHeader from '../../components/ui/SectionHeader';
+import { listRepositories } from '../../lib/api/repositories';
+import { toRepositorySummary } from '../../lib/api/mappers';
 import { listMockRepositories } from '../../lib/data/mockAegisService';
 import type { RepositorySummary } from '../../types/domain';
 
 export default function RepositoriesPage() {
-  const repositories = listMockRepositories();
+  const [repositories, setRepositories] = useState<RepositorySummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'all' | RepositorySummary['status']>('all');
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadRepositories() {
+      try {
+        const apiRepositories = await listRepositories();
+        if (!isMounted) {
+          return;
+        }
+
+        setRepositories(apiRepositories.map(toRepositorySummary));
+        setError(null);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setRepositories(listMockRepositories());
+        setError('The backend repository endpoint is unavailable; showing demo repository data.');
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadRepositories();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const filteredRepositories = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -28,6 +66,16 @@ export default function RepositoriesPage() {
       return matchesQuery && matchesStatus;
     });
   }, [repositories, query, status]);
+
+  if (loading) {
+    return (
+      <Shell title="Repositories" subtitle="Repository inventory, status, and latest analysis activity">
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+          <LoadingState label="Loading repositories from the backend..." />
+        </div>
+      </Shell>
+    );
+  }
 
   return (
     <Shell
@@ -44,6 +92,11 @@ export default function RepositoriesPage() {
           title="Repository Listing"
           description="Search and filter repositories by name, language, and operational status."
         />
+        {error ? (
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-200">
+            {error}
+          </div>
+        ) : null}
         <RepositoryFilters
           query={query}
           status={status}
