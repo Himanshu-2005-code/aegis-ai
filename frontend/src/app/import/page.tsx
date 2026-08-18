@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import Shell from '../../components/layout/Shell';
-import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import StatusIndicator from '../../components/ui/StatusIndicator';
+import { createRepository, listRepositories } from '../../lib/api/repositories';
+import { toRepositorySummary } from '../../lib/api/mappers';
 import { listMockRepositories } from '../../lib/data/mockAegisService';
 
 type ImportState = 'idle' | 'validating' | 'loading' | 'success' | 'error';
@@ -20,21 +22,50 @@ export default function ImportPage() {
   const [state, setState] = useState<ImportState>('idle');
   const [message, setMessage] = useState('');
   const [progress, setProgress] = useState(0);
+  const [knownRepositories, setKnownRepositories] = useState<string[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadKnownRepositories() {
+      try {
+        const repos = await listRepositories();
+        if (!isMounted) {
+          return;
+        }
+
+        setKnownRepositories(repos.map((repo) => repo.full_name.toLowerCase()));
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setKnownRepositories(listMockRepositories().map((repo) => repo.fullName.toLowerCase()));
+      }
+    }
+
+    void loadKnownRepositories();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const parsed = useMemo(() => {
     if (!isValidGitHubRepositoryUrl(url)) {
       return null;
     }
+
     const clean = url.replace(/\/$/, '');
     const parts = clean.split('/');
     const name = parts[parts.length - 1];
     const owner = parts[parts.length - 2];
-    return { owner, name, fullName: `${owner}/${name}` };
+    const fullName = `${owner}/${name}`;
+
+    return { owner, name, fullName };
   }, [url]);
 
-  const existingRepo = parsed
-    ? listMockRepositories().find((repo) => repo.fullName.toLowerCase() === parsed.fullName.toLowerCase())
-    : undefined;
+  const existingRepo = parsed ? knownRepositories.includes(parsed.fullName.toLowerCase()) : false;
 
   const resetForm = () => {
     setUrl('');
@@ -55,29 +86,41 @@ export default function ImportPage() {
     setMessage('Validating repository metadata and compatibility...');
     setProgress(20);
 
-    await new Promise((resolve) => setTimeout(resolve, 350));
+    await new Promise((resolve) => setTimeout(resolve, 250));
 
     if (existingRepo) {
       setState('success');
-      setMessage(`${existingRepo.fullName} is already present in the Aegis workspace.`);
+      setMessage(`${parsed.fullName} is already present in the Aegis workspace.`);
       setProgress(100);
       return;
     }
 
     setState('loading');
-    setMessage('Preparing repository import and analysis queue...');
-    setProgress(35);
+    setMessage('Creating repository record in the backend workspace...');
+    setProgress(45);
 
-    for (const nextStep of [48, 64, 82, 100]) {
-      await new Promise((resolve) => setTimeout(resolve, 280));
-      setProgress(nextStep);
+    try {
+      const repository = await createRepository({
+        owner: parsed.owner,
+        name: parsed.name,
+        full_name: parsed.fullName,
+        url: `https://github.com/${parsed.fullName}`,
+        default_branch: 'main',
+        language: 'Unknown',
+        status: 'active',
+      });
+
+      setProgress(100);
+      setState('success');
+      setMessage(`${toRepositorySummary(repository).fullName} was successfully added to the Aegis workspace.`);
+      setKnownRepositories((current) => [...current, repository.full_name.toLowerCase()]);
+    } catch (error) {
+      setState('error');
+      setProgress(100);
+
+      const detail = error instanceof Error ? error.message : 'The repository could not be created.';
+      setMessage(detail.includes('409') ? 'This repository already exists in the workspace.' : 'The import request failed. Check the backend and try again.');
     }
-
-    setState('error');
-    setProgress(100);
-    setMessage(
-      'Import simulation completed without a real backend import. The UI is intentionally mocked until the repository import API is connected.'
-    );
   };
 
   return (
@@ -168,9 +211,9 @@ export default function ImportPage() {
               <CardTitle>Import Notes</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-[var(--aegis-muted)]">
-              <p>This mock flow validates URLs and models the repository import lifecycle.</p>
-              <p>Real persistence and GitHub API wiring will replace the mock service in the next backend phase.</p>
-              <Badge tone="info">Mocked workflow state</Badge>
+              <p>This workflow validates the repository URL and creates the record through the backend API.</p>
+              <p>It does not claim that GitHub cloning or AI analysis has completed yet.</p>
+              <Badge tone="info">API-backed import flow</Badge>
             </CardContent>
           </Card>
         </aside>

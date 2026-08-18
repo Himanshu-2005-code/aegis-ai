@@ -1,16 +1,19 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, HttpUrl
+from pydantic import BaseModel, ConfigDict
 
 
 class PullRequestCreate(BaseModel):
-    repository_id: int
     number: int
     title: str
-    body: str | None = None
-    state: str
-    html_url: HttpUrl
-    user: str
+    description: str | None = None
+    author: str
+    source_branch: str
+    target_branch: str
+    state: str = "open"
+    changed_files: int = 0
+    additions: int = 0
+    deletions: int = 0
 
 
 class PullRequestResponse(BaseModel):
@@ -20,8 +23,13 @@ class PullRequestResponse(BaseModel):
     repository_id: int
     number: int
     title: str
-    body: str | None
+    description: str | None
+    author: str
+    source_branch: str
+    target_branch: str
     state: str
-    html_url: str
-    user: str
+    changed_files: int
+    additions: int
+    deletions: int
     created_at: datetime
+    updated_at: datetime

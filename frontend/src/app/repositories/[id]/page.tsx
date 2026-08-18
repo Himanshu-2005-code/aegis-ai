@@ -1,17 +1,25 @@
+"use client";
+
 import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
 
 import Shell from '../../../components/layout/Shell';
-import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/Card';
+import RepositoryOverviewPanel from '../../../components/repositories/RepositoryOverviewPanel';
 import Button from '../../../components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/Card';
 import EmptyState from '../../../components/ui/EmptyState';
+import LoadingState from '../../../components/ui/LoadingState';
 import MetricCard from '../../../components/ui/MetricCard';
 import StatusIndicator from '../../../components/ui/StatusIndicator';
-import RepositoryOverviewPanel from '../../../components/repositories/RepositoryOverviewPanel';
+import { getRepository } from '../../../lib/api/repositories';
+import { listPullRequests } from '../../../lib/api/pullRequests';
+import { toPullRequestSummary, toRepositorySummary } from '../../../lib/api/mappers';
 import {
   getMockRepositoryById,
   listMockFindingsByPullRequest,
   listMockPullRequestsByRepository,
 } from '../../../lib/data/mockAegisService';
+import type { PullRequestSummary, RepositorySummary } from '../../../types/domain';
 
 type RepositoryPageProps = {
   params: {
@@ -21,26 +29,87 @@ type RepositoryPageProps = {
 
 export default function RepositoryPage({ params }: RepositoryPageProps) {
   const repositoryId = Number(params.id);
-  const repository = getMockRepositoryById(repositoryId);
+  const [repository, setRepository] = useState<RepositorySummary | null>(null);
+  const [pullRequests, setPullRequests] = useState<PullRequestSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadRepository() {
+      const fallbackRepository = getMockRepositoryById(repositoryId);
+      try {
+        const backendRepository = await getRepository(repositoryId);
+        const backendPullRequests = await listPullRequests(repositoryId);
+
+        if (!isMounted) {
+          return;
+        }
+
+        setRepository(toRepositorySummary(backendRepository));
+        setPullRequests(
+          backendPullRequests.map((pullRequest) =>
+            toPullRequestSummary(pullRequest, backendRepository.full_name || `${backendRepository.owner}/${backendRepository.name}`)
+          )
+        );
+        setError(null);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setRepository(fallbackRepository ?? null);
+        setPullRequests(
+          fallbackRepository ? listMockPullRequestsByRepository(fallbackRepository.id) : []
+        );
+        setError('The repository backend is unavailable; showing cached demo data for this workspace.');
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadRepository();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [repositoryId]);
+
+  const totalFindings = useMemo(
+    () =>
+      pullRequests.reduce((sum, pr) => {
+        const findings = listMockFindingsByPullRequest(pr.id);
+        return sum + findings.length;
+      }, 0),
+    [pullRequests]
+  );
+
+  const openPullRequests = pullRequests.filter((pr) => pr.state === 'open').length;
+  const latestPullRequest = pullRequests[0] ?? null;
+
+  if (loading) {
+    return (
+      <Shell title="Repository" subtitle="Overview">
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+          <LoadingState label="Loading repository workspace..." />
+        </div>
+      </Shell>
+    );
+  }
 
   if (!repository) {
     return (
       <Shell title="Repository" subtitle="Overview">
         <EmptyState
           title="Repository not found"
-          description="This prototype currently uses mock repository data. Verify the repository id in the URL."
+          description="Verify the repository id in the URL or check whether the repository is available in the backend."
         />
       </Shell>
     );
   }
-
-  const pullRequests = listMockPullRequestsByRepository(repository.id);
-  const totalFindings = pullRequests.reduce((sum, pr) => {
-    const findings = listMockFindingsByPullRequest(pr.id);
-    return sum + findings.length;
-  }, 0);
-  const openPullRequests = pullRequests.filter((pr) => pr.state === 'open').length;
-  const latestPullRequest = pullRequests[0];
 
   return (
     <Shell
@@ -62,6 +131,11 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
       }
     >
       <section className="space-y-6">
+        {error ? (
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-200">
+            {error}
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <MetricCard label="Open Pull Requests" value={openPullRequests} />
           <MetricCard label="Tracked Findings" value={totalFindings} />
@@ -106,12 +180,11 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-[var(--aegis-muted)]">
                 <p>
-                  Repository review state is active. The current mock workflow tracks diff ingestion, agent execution,
-                  and findings summarization without presenting fake backend execution as live AI output.
+                  Repository review is connected to the backend API and can be paired with queue-based analysis runs.
                 </p>
                 <div className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] p-3">
                   <span>Analysis score</span>
-                  <span className="font-medium text-cyan-300">89 / 100</span>
+                  <span className="font-medium text-cyan-300">Queued / Preview</span>
                 </div>
               </CardContent>
             </Card>

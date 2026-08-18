@@ -5,22 +5,23 @@ from pydantic import BaseModel, ConfigDict, HttpUrl
 
 class RepositoryCreate(BaseModel):
     github_id: int | None = None
-    owner: str | None = None
+    owner: str
     name: str
-    full_name: str | None = None
+    full_name: str
     url: HttpUrl
-    description: str | None = None
-    default_branch: str | None = None
-    status: str | None = None
+    default_branch: str
+    language: str | None = None
+    status: str = "active"
 
 
 class RepositoryUpdate(BaseModel):
+    github_id: int | None = None
     owner: str | None = None
     name: str | None = None
     full_name: str | None = None
     url: HttpUrl | None = None
-    description: str | None = None
     default_branch: str | None = None
+    language: str | None = None
     status: str | None = None
 
 
@@ -29,12 +30,12 @@ class RepositoryResponse(BaseModel):
 
     id: int
     github_id: int | None
-    owner: str | None
+    owner: str
     name: str
-    full_name: str | None
+    full_name: str
     url: str
-    description: str | None
-    default_branch: str | None
-    status: str | None
+    default_branch: str
+    language: str | None
+    status: str
     created_at: datetime
     updated_at: datetime

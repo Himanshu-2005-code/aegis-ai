@@ -7,6 +7,8 @@ class GitHubRepository(BaseModel):
     full_name: str
     owner: str
     html_url: HttpUrl
+    default_branch: str
+    language: str | None
 
 
 class GitHubPullRequest(BaseModel):
@@ -16,3 +18,8 @@ class GitHubPullRequest(BaseModel):
     state: str
     html_url: HttpUrl
     user: str
+    source_branch: str
+    target_branch: str
+    changed_files: int
+    additions: int
+    deletions: int
