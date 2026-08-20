@@ -19,7 +19,7 @@ The backend is a FastAPI + SQLAlchemy + PostgreSQL service under [backend/](C:/U
 
 ### Backend architecture
 
-- `app/models/`: SQLAlchemy ORM models (`User`, `Repository`, `PullRequest`, `AnalysisRun`, `Finding`)
+- `app/models/`: SQLAlchemy ORM models (`User`, `Repository`, `PullRequest`, `ChangedFile`, `AnalysisRun`, `Finding`)
 - `app/schemas/`: Pydantic request/response schemas
 - `app/services/`: service layer for database operations and domain errors
 - `app/api/v1/`: API routes under `/api/v1`
@@ -47,12 +47,22 @@ If `DATABASE_URL` is not set, the backend builds a PostgreSQL DSN from the `POST
 - `GET /api/v1/repositories/{repository_id}/pulls`
 - `GET /api/v1/repositories/{repository_id}/pulls/{number}`
 - `POST /api/v1/repositories/{repository_id}/pulls`
+- `POST /api/v1/repositories/{repository_id}/sync`
+- `GET /api/v1/pulls/{pull_request_id}/diff`
 - `POST /api/v1/pulls/{pull_request_id}/analysis`
 - `GET /api/v1/analysis/{analysis_id}`
 - `GET /api/v1/pulls/{pull_request_id}/findings`
 
+### GitHub synchronization
+
+Set `GITHUB_TOKEN` in `backend/.env` for authenticated GitHub API access (particularly for private repositories and higher rate limits). Public repositories can be synchronized without a token, subject to GitHub's anonymous rate limit.
+
+`POST /api/v1/repositories/{repository_id}/sync` refreshes GitHub repository metadata, all pull requests, and each PR's changed-file metadata and per-file unified patches. Synchronization is idempotent: repositories are matched by GitHub identity, pull requests by repository plus PR number, and changed files by pull request plus filename.
+
+Persisted pull request data includes GitHub number, title/body, state, author, branches, GitHub URL, change totals, and timestamps. Persisted changed-file data includes filename, rename/status information, additions/deletions, GitHub file SHA/URLs, and an optional patch. GitHub may omit patches for binary or very large files; those files remain persisted with a null patch.
+
 ### Intentional scope boundaries
 
-- GitHub import endpoints exist, but this milestone focuses on persistence foundation.
+- Real GitHub repository, pull request, and changed-file synchronization is implemented; it does not clone repositories.
 - Real AI/LLM analysis execution is intentionally not implemented yet.
 - Findings are persisted/served structures; no fake AI generation is returned by these new endpoints.

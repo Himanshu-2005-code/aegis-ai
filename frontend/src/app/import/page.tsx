@@ -7,11 +7,11 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import StatusIndicator from '../../components/ui/StatusIndicator';
-import { createRepository, listRepositories } from '../../lib/api/repositories';
+import { importGitHubRepository, listRepositories, synchronizeRepository } from '../../lib/api/repositories';
 import { toRepositorySummary } from '../../lib/api/mappers';
 import { listMockRepositories } from '../../lib/data/mockAegisService';
 
-type ImportState = 'idle' | 'validating' | 'loading' | 'success' | 'error';
+type ImportState = 'idle' | 'validating' | 'loading' | 'syncing' | 'success' | 'error';
 
 function isValidGitHubRepositoryUrl(url: string): boolean {
   return /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/.test(url.trim());
@@ -96,23 +96,19 @@ export default function ImportPage() {
     }
 
     setState('loading');
-    setMessage('Creating repository record in the backend workspace...');
+    setMessage('Fetching repository metadata from GitHub...');
     setProgress(45);
 
     try {
-      const repository = await createRepository({
-        owner: parsed.owner,
-        name: parsed.name,
-        full_name: parsed.fullName,
-        url: `https://github.com/${parsed.fullName}`,
-        default_branch: 'main',
-        language: 'Unknown',
-        status: 'active',
-      });
+      const repository = await importGitHubRepository(parsed.owner, parsed.name);
+      setState('syncing');
+      setMessage('Synchronizing pull requests and changed files from GitHub...');
+      setProgress(70);
+      const sync = await synchronizeRepository(repository.id);
 
       setProgress(100);
       setState('success');
-      setMessage(`${toRepositorySummary(repository).fullName} was successfully added to the Aegis workspace.`);
+      setMessage(`${toRepositorySummary(repository).fullName} was synchronized: ${sync.pull_requests_synced} pull requests and ${sync.files_synced} changed files.`);
       setKnownRepositories((current) => [...current, repository.full_name.toLowerCase()]);
     } catch (error) {
       setState('error');
@@ -150,8 +146,8 @@ export default function ImportPage() {
               </label>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button onClick={onImport} disabled={state === 'loading' || state === 'validating'}>
-                  {state === 'loading' || state === 'validating' ? 'Importing...' : 'Import Repository'}
+                <Button onClick={onImport} disabled={state === 'loading' || state === 'validating' || state === 'syncing'}>
+                  {state === 'loading' || state === 'validating' || state === 'syncing' ? 'Importing...' : 'Import Repository'}
                 </Button>
                 <Button variant="ghost" onClick={resetForm}>
                   Clear
@@ -211,8 +207,8 @@ export default function ImportPage() {
               <CardTitle>Import Notes</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-[var(--aegis-muted)]">
-              <p>This workflow validates the repository URL and creates the record through the backend API.</p>
-              <p>It does not claim that GitHub cloning or AI analysis has completed yet.</p>
+              <p>This workflow fetches repository metadata, then synchronizes pull requests and changed-file diffs through the backend API.</p>
+              <p>It does not claim that AI analysis has completed.</p>
               <Badge tone="info">API-backed import flow</Badge>
             </CardContent>
           </Card>
