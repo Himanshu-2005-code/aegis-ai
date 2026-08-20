@@ -22,6 +22,9 @@ class PullRequest(Base):
     source_branch: Mapped[str] = mapped_column(String(255), nullable=False)
     target_branch: Mapped[str] = mapped_column(String(255), nullable=False)
     state: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    github_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    github_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    github_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     changed_files: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     additions: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     deletions: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
@@ -39,3 +42,4 @@ class PullRequest(Base):
         back_populates="pull_request",
         cascade="all, delete-orphan",
     )
+    diff_files = relationship("ChangedFile", back_populates="pull_request", cascade="all, delete-orphan")
