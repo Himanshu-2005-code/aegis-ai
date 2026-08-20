@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.pull_request import PullRequestCreate, PullRequestResponse
+from app.schemas.pull_request import ChangedFileResponse, PullRequestCreate, PullRequestDiffResponse, PullRequestResponse
 from app.services.errors import (
     DuplicatePullRequestError,
     PullRequestNotFoundError,
@@ -10,11 +10,15 @@ from app.services.errors import (
 )
 from app.services.pull_request_service import (
     create_pull_request,
+    get_pull_request_by_id_or_raise,
     get_pull_request_or_raise,
     list_pull_requests_for_repository,
 )
+from app.models.changed_file import ChangedFile
+from sqlalchemy import select
 
 router = APIRouter(prefix="/repositories", tags=["pull_requests"])
+diff_router = APIRouter(prefix="/pulls", tags=["pull_requests"])
 
 
 @router.get("/{repository_id}/pulls", response_model=list[PullRequestResponse])
@@ -58,3 +62,19 @@ def create_pull_request_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except DuplicatePullRequestError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@diff_router.get("/{pull_request_id}/diff", response_model=PullRequestDiffResponse)
+def get_pull_request_diff_endpoint(
+    pull_request_id: int,
+    db: Session = Depends(get_db),
+) -> PullRequestDiffResponse:
+    try:
+        get_pull_request_by_id_or_raise(db, pull_request_id)
+    except PullRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+    files = list(db.scalars(
+        select(ChangedFile).where(ChangedFile.pull_request_id == pull_request_id).order_by(ChangedFile.filename)
+    ).all())
+    return PullRequestDiffResponse(pull_request_id=pull_request_id, files=files)
