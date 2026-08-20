@@ -28,3 +28,23 @@ class DuplicateRepositoryError(ConflictError):
 
 class DuplicatePullRequestError(ConflictError):
     pass
+
+
+class GitHubSyncError(ServiceError):
+    pass
+
+
+class GitHubNotFoundError(GitHubSyncError):
+    pass
+
+
+class GitHubUnauthorizedError(GitHubSyncError):
+    pass
+
+
+class GitHubRateLimitError(GitHubSyncError):
+    pass
+
+
+class GitHubMalformedResponseError(GitHubSyncError):
+    pass

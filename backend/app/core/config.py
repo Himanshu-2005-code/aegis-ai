@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_TOKEN: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
