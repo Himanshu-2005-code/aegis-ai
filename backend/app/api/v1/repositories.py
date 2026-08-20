@@ -2,8 +2,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.repository import RepositoryCreate, RepositoryResponse, RepositoryUpdate
-from app.services.errors import DuplicateRepositoryError, RepositoryNotFoundError
+from app.schemas.repository import RepositoryCreate, RepositoryResponse, RepositorySyncResponse, RepositoryUpdate
+from app.services.errors import (
+    DuplicateRepositoryError,
+    GitHubMalformedResponseError,
+    GitHubNotFoundError,
+    GitHubRateLimitError,
+    GitHubSyncError,
+    GitHubUnauthorizedError,
+    RepositoryNotFoundError,
+)
+from app.services.github_sync_service import synchronize_repository
 from app.services.repository_service import (
     create_repository,
     delete_repository,
@@ -59,3 +68,24 @@ def delete_repository_endpoint(repository_id: int, db: Session = Depends(get_db)
         delete_repository(db, repository_id)
     except RepositoryNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post("/{repository_id}/sync", response_model=RepositorySyncResponse)
+def synchronize_repository_endpoint(
+    repository_id: int,
+    db: Session = Depends(get_db),
+) -> RepositorySyncResponse:
+    try:
+        return synchronize_repository(db, repository_id)
+    except RepositoryNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except GitHubNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except GitHubUnauthorizedError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except GitHubRateLimitError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+    except GitHubMalformedResponseError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    except GitHubSyncError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc

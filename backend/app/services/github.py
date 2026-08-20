@@ -1,4 +1,3 @@
-import httpx
 from sqlalchemy.orm import Session
 
 from app.integrations.github.client import GitHubClient
@@ -21,12 +20,7 @@ def get_github_repository(owner: str, name: str) -> GitHubRepository:
 def get_github_pull_request(owner: str, name: str, number: int) -> GitHubPullRequest:
     client = GitHubClient()
     try:
-        try:
-            return client.get_pull_request(owner, name, number)
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code == 404:
-                raise ValueError("GitHub pull request not found") from exc
-            raise RuntimeError(f"GitHub returned error {exc.response.status_code}") from exc
+        return client.get_pull_request(owner, name, number)
     finally:
         client.close()
 

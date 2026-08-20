@@ -39,3 +39,10 @@ class RepositoryResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class RepositorySyncResponse(BaseModel):
+    repository_id: int
+    pull_requests_synced: int
+    files_synced: int
+    status: str

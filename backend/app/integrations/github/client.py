@@ -1,46 +1,97 @@
 import httpx
 
+from app.core.config import settings
 from app.integrations.github.schemas import (
+    GitHubChangedFile,
     GitHubPullRequest,
     GitHubRepository,
 )
+
+
+class GitHubClientError(Exception):
+    """Base error raised by the GitHub integration."""
+
+
+class GitHubRepositoryNotFoundError(GitHubClientError):
+    pass
+
+
+class GitHubUnauthorizedError(GitHubClientError):
+    pass
+
+
+class GitHubRateLimitError(GitHubClientError):
+    pass
+
+
+class GitHubMalformedResponseError(GitHubClientError):
+    pass
+
+
+class GitHubMissingPatchError(GitHubClientError):
+    pass
 
 
 class GitHubClient:
     BASE_URL = "https://api.github.com"
 
     def __init__(self):
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        }
+        if settings.GITHUB_TOKEN:
+            headers["Authorization"] = f"Bearer {settings.GITHUB_TOKEN}"
+
         self.client = httpx.Client(
             base_url=self.BASE_URL,
-            headers={
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
+            headers=headers,
             timeout=10.0,
         )
+
+    def _get_json(self, path: str, params: dict[str, str | int] | None = None) -> object:
+        try:
+            response = self.client.get(path, params=params)
+        except httpx.HTTPError as exc:
+            raise GitHubClientError("Unable to reach GitHub") from exc
+
+        if response.status_code == 404:
+            raise GitHubRepositoryNotFoundError("GitHub repository or pull request was not found")
+        if response.status_code in {401, 403}:
+            if response.headers.get("X-RateLimit-Remaining") == "0":
+                raise GitHubRateLimitError("GitHub API rate limit has been reached")
+            raise GitHubUnauthorizedError("GitHub access was denied; the repository may be private")
+        if response.status_code == 429:
+            raise GitHubRateLimitError("GitHub API rate limit has been reached")
+        if response.is_error:
+            raise GitHubClientError(f"GitHub returned error {response.status_code}")
+
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise GitHubMalformedResponseError("GitHub returned malformed JSON") from exc
 
     def get_repository(
         self,
         owner: str,
         name: str,
     ) -> GitHubRepository:
-        response = self.client.get(
-            f"/repos/{owner}/{name}",
-        )
+        data = self._get_json(f"/repos/{owner}/{name}")
+        if not isinstance(data, dict):
+            raise GitHubMalformedResponseError("GitHub repository response has an invalid shape")
+        try:
+            return GitHubRepository(
+                id=data["id"], name=data["name"], full_name=data["full_name"],
+                owner=data["owner"]["login"], html_url=data["html_url"],
+                default_branch=data["default_branch"], language=data.get("language"),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise GitHubMalformedResponseError("GitHub repository response is missing required metadata") from exc
 
-        response.raise_for_status()
-
-        data = response.json()
-
-        return GitHubRepository(
-            id=data["id"],
-            name=data["name"],
-            full_name=data["full_name"],
-            owner=data["owner"]["login"],
-            html_url=data["html_url"],
-            default_branch=data["default_branch"],
-            language=data.get("language"),
-        )
+    def get_pull_requests(self, owner: str, name: str) -> list[GitHubPullRequest]:
+        return [self._to_pull_request(item) for item in self._get_paginated_list(
+            f"/repos/{owner}/{name}/pulls", {"state": "all"}, "pull request"
+        )]
 
     def get_pull_request(
         self,
@@ -48,27 +99,68 @@ class GitHubClient:
         name: str,
         number: int,
     ) -> GitHubPullRequest:
-        response = self.client.get(
-            f"/repos/{owner}/{name}/pulls/{number}",
-        )
+        data = self._get_json(f"/repos/{owner}/{name}/pulls/{number}")
+        return self._to_pull_request(data)
 
-        response.raise_for_status()
+    def get_pull_request_files(self, owner: str, name: str, number: int) -> list[GitHubChangedFile]:
+        files: list[GitHubChangedFile] = []
+        for item in self._get_paginated_list(f"/repos/{owner}/{name}/pulls/{number}/files", {}, "changed-file"):
+            if not isinstance(item, dict):
+                raise GitHubMalformedResponseError("GitHub changed-file response contains an invalid item")
+            try:
+                files.append(GitHubChangedFile(**item))
+            except (ValueError, TypeError) as exc:
+                raise GitHubMalformedResponseError("GitHub changed-file response is missing required data") from exc
+        return files
 
-        data = response.json()
+    def _get_paginated_list(self, path: str, params: dict[str, str | int], resource_name: str) -> list[object]:
+        page = 1
+        items: list[object] = []
+        while True:
+            data = self._get_json(path, {**params, "per_page": 100, "page": page})
+            if not isinstance(data, list):
+                raise GitHubMalformedResponseError(f"GitHub {resource_name} response has an invalid shape")
+            items.extend(data)
+            if len(data) < 100:
+                return items
+            page += 1
 
-        return GitHubPullRequest(
-            number=data["number"],
-            title=data["title"],
-            body=data["body"],
-            state=data["state"],
-            html_url=data["html_url"],
-            user=data["user"]["login"],
-            source_branch=data["head"]["ref"],
-            target_branch=data["base"]["ref"],
-            changed_files=data["changed_files"],
-            additions=data["additions"],
-            deletions=data["deletions"],
-        )
+    def get_pull_request_diff(self, owner: str, name: str, number: int) -> str:
+        try:
+            response = self.client.get(
+                f"/repos/{owner}/{name}/pulls/{number}",
+                headers={"Accept": "application/vnd.github.v3.diff"},
+            )
+        except httpx.HTTPError as exc:
+            raise GitHubClientError("Unable to reach GitHub") from exc
+        if response.status_code == 404:
+            raise GitHubRepositoryNotFoundError("GitHub repository or pull request was not found")
+        if response.status_code in {401, 403}:
+            if response.headers.get("X-RateLimit-Remaining") == "0":
+                raise GitHubRateLimitError("GitHub API rate limit has been reached")
+            raise GitHubUnauthorizedError("GitHub access was denied; the repository may be private")
+        if response.status_code == 429:
+            raise GitHubRateLimitError("GitHub API rate limit has been reached")
+        if response.is_error:
+            raise GitHubClientError(f"GitHub returned error {response.status_code}")
+        if not response.text:
+            raise GitHubMissingPatchError("GitHub did not provide unified diff content")
+        return response.text
+
+    @staticmethod
+    def _to_pull_request(data: object) -> GitHubPullRequest:
+        if not isinstance(data, dict):
+            raise GitHubMalformedResponseError("GitHub pull request response has an invalid shape")
+        try:
+            return GitHubPullRequest(
+                number=data["number"], title=data["title"], body=data.get("body"), state=data["state"],
+                html_url=data["html_url"], user=data["user"]["login"],
+                source_branch=data["head"]["ref"], target_branch=data["base"]["ref"],
+                changed_files=data.get("changed_files", 0), additions=data.get("additions", 0),
+                deletions=data.get("deletions", 0), created_at=data.get("created_at"), updated_at=data.get("updated_at"),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise GitHubMalformedResponseError("GitHub pull request response is missing required data") from exc
 
     def close(self) -> None:
         self.client.close()

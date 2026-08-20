@@ -14,9 +14,9 @@ import EmptyState from '../../../../../components/ui/EmptyState';
 import LoadingState from '../../../../../components/ui/LoadingState';
 import MetricCard from '../../../../../components/ui/MetricCard';
 import Tabs from '../../../../../components/ui/Tabs';
-import { getAnalysisRun, createAnalysisRun, getPullRequest, listFindingsForPullRequest } from '../../../../../lib/api/pullRequests';
+import { getAnalysisRun, createAnalysisRun, getPullRequest, getPullRequestDiff, listFindingsForPullRequest } from '../../../../../lib/api/pullRequests';
 import { getRepository } from '../../../../../lib/api/repositories';
-import { toAnalysisStageData, toFinding, toPullRequestSummary, normalizeAnalysisStatus } from '../../../../../lib/api/mappers';
+import { toAnalysisStageData, toDiffFile, toFinding, toPullRequestSummary, normalizeAnalysisStatus } from '../../../../../lib/api/mappers';
 import {
   getMockPullRequest,
   listMockAnalysisStages,
@@ -24,7 +24,7 @@ import {
   listMockFindingsByPullRequest,
 } from '../../../../../lib/data/mockAegisService';
 import type { AnalysisRun } from '../../../../../lib/api/types';
-import type { Finding, PullRequestSummary } from '../../../../../types/domain';
+import type { DiffFile, Finding, PullRequestSummary } from '../../../../../types/domain';
 
 type PullRequestDetailPageProps = {
   params: {
@@ -40,6 +40,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
   const pullNumber = Number(params.number);
   const [pullRequest, setPullRequest] = useState<PullRequestSummary | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
+  const [diffFiles, setDiffFiles] = useState<DiffFile[]>([]);
   const [analysisRun, setAnalysisRun] = useState<AnalysisRun | null>(null);
   const [activeTab, setActiveTab] = useState<PullRequestTab>('overview');
   const [loading, setLoading] = useState(true);
@@ -56,6 +57,13 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
         const backendRepository = await getRepository(repositoryId);
         const backendPullRequest = await getPullRequest(repositoryId, pullNumber);
         const backendFindings = await listFindingsForPullRequest(backendPullRequest.id);
+        let backendDiffFiles: DiffFile[] | null = null;
+        try {
+          const backendDiff = await getPullRequestDiff(backendPullRequest.id);
+          if (backendDiff.files.length > 0) backendDiffFiles = backendDiff.files.map(toDiffFile);
+        } catch {
+          // Diff persistence may not yet be available; retain the demo fallback below.
+        }
 
         if (!isMounted) {
           return;
@@ -68,6 +76,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
 
         setPullRequest(mappedPullRequest);
         setFindings(backendFindings.map((finding) => toFinding(mappedPullRequest.id, finding)));
+        setDiffFiles(backendDiffFiles ?? listMockDiffFiles());
         setAnalysisRun(null);
         setApiError(null);
       } catch {
@@ -77,6 +86,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
 
         setPullRequest(fallbackPullRequest ?? null);
         setFindings(fallbackPullRequest ? listMockFindingsByPullRequest(fallbackPullRequest.id) : []);
+        setDiffFiles(listMockDiffFiles());
         setApiError('The backend pull request endpoint is unavailable; showing the demo review workspace.');
       } finally {
         if (isMounted) {
@@ -285,7 +295,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
           </section>
         ) : null}
 
-        {activeTab === 'files' ? <DiffViewer files={listMockDiffFiles()} /> : null}
+        {activeTab === 'files' ? <DiffViewer files={diffFiles} /> : null}
         {activeTab === 'findings' ? <FindingsList findings={findings} /> : null}
       </div>
     </Shell>
