@@ -2,9 +2,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.analysis_run import AnalysisRunResponse
+from app.schemas.analysis_run import AnalysisContext, AnalysisRunResponse
+from app.services.analysis_preparation_service import get_analysis_context
 from app.services.analysis_service import create_analysis_run, get_analysis_run_or_raise
-from app.services.errors import AnalysisNotFoundError, PullRequestNotFoundError
+from app.services.errors import (
+    AnalysisNotFoundError,
+    AnalysisPreparationError,
+    DatabaseOperationError,
+    DuplicateActiveAnalysisRunError,
+    PullRequestNotFoundError,
+)
 
 router = APIRouter(tags=["analysis"])
 
@@ -22,6 +29,12 @@ def create_analysis_endpoint(
         return create_analysis_run(db, pull_request_id)
     except PullRequestNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except DuplicateActiveAnalysisRunError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except AnalysisPreparationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except DatabaseOperationError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
 
 @router.get("/analysis/{analysis_id}", response_model=AnalysisRunResponse)
@@ -33,3 +46,16 @@ def get_analysis_endpoint(
         return get_analysis_run_or_raise(db, analysis_id)
     except AnalysisNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/analysis/{analysis_id}/context", response_model=AnalysisContext)
+def get_analysis_context_endpoint(
+    analysis_id: int,
+    db: Session = Depends(get_db),
+) -> AnalysisContext:
+    try:
+        return get_analysis_context(db, analysis_id)
+    except AnalysisNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AnalysisPreparationError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc

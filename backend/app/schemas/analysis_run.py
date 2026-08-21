@@ -16,4 +16,60 @@ class AnalysisRunResponse(BaseModel):
     score: int | None
     started_at: datetime | None
     completed_at: datetime | None
+    error_message: str | None
+    summary: dict[str, int] | None
     created_at: datetime
+
+
+class AnalysisContextRepository(BaseModel):
+    id: int
+    github_id: int | None
+    owner: str
+    name: str
+    full_name: str
+    url: str
+    default_branch: str
+    language: str | None
+
+
+class AnalysisContextPullRequest(BaseModel):
+    id: int
+    number: int
+    title: str
+    body: str | None
+    state: str
+    author: str
+    source_branch: str
+    target_branch: str
+    github_url: str | None
+    additions: int
+    deletions: int
+    changed_files: int
+    synchronized_at: datetime
+
+
+class AnalysisContextChangedFile(BaseModel):
+    filename: str
+    previous_filename: str | None
+    status: str
+    additions: int
+    deletions: int
+    changes: int
+    patch: str
+    github_file_sha: str | None
+
+
+class AnalysisContextDiffSummary(BaseModel):
+    changed_file_count: int
+    files_with_patches: int
+    files_missing_patches: int
+    additions: int
+    deletions: int
+
+
+class AnalysisContext(BaseModel):
+    analysis_id: int
+    repository: AnalysisContextRepository
+    pull_request: AnalysisContextPullRequest
+    changed_files: list[AnalysisContextChangedFile]
+    diff_summary: AnalysisContextDiffSummary
