@@ -1,4 +1,4 @@
-from app.schemas.analysis_run import AnalysisRunCreate, AnalysisRunResponse
+from app.schemas.analysis_run import AnalysisContext, AnalysisRunCreate, AnalysisRunResponse
 from app.schemas.finding import FindingResponse
 from app.schemas.pull_request import ChangedFileResponse, PullRequestCreate, PullRequestDiffResponse, PullRequestResponse
 from app.schemas.repository import RepositoryCreate, RepositoryResponse, RepositorySyncResponse, RepositoryUpdate
@@ -14,5 +14,6 @@ __all__ = [
     "RepositorySyncResponse",
     "AnalysisRunCreate",
     "AnalysisRunResponse",
+    "AnalysisContext",
     "FindingResponse",
 ]

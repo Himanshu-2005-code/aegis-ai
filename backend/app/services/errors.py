@@ -22,6 +22,34 @@ class AnalysisNotFoundError(NotFoundError):
     pass
 
 
+class AnalysisPreparationError(ServiceError):
+    pass
+
+
+class UnsynchronizedPullRequestError(AnalysisPreparationError):
+    pass
+
+
+class MissingChangedFilesError(AnalysisPreparationError):
+    pass
+
+
+class MissingPatchError(AnalysisPreparationError):
+    pass
+
+
+class MalformedAnalysisDataError(AnalysisPreparationError):
+    pass
+
+
+class DuplicateActiveAnalysisRunError(ConflictError):
+    pass
+
+
+class DatabaseOperationError(ServiceError):
+    pass
+
+
 class DuplicateRepositoryError(ConflictError):
     pass
 
