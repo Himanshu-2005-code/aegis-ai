@@ -66,3 +66,15 @@ Persisted pull request data includes GitHub number, title/body, state, author, b
 - Real GitHub repository, pull request, and changed-file synchronization is implemented; it does not clone repositories.
 - Real AI/LLM analysis execution is intentionally not implemented yet.
 - Findings are persisted/served structures; no fake AI generation is returned by these new endpoints.
+## Current Development Status
+
+Aegis currently provides:
+
+- Persistent repository and pull-request storage
+- GitHub repository synchronization
+- Persistent pull-request changed files and diffs
+- Backend analysis-run preparation
+- Frontend repository and pull-request workspaces
+- Graceful mock fallbacks where backend functionality is not yet available
+
+Real AI/LLM-based code analysis is not implemented yet.
