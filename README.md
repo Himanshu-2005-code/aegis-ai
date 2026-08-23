@@ -78,3 +78,25 @@ Aegis currently provides:
 - Graceful mock fallbacks where backend functionality is not yet available
 
 Real AI/LLM-based code analysis is not implemented yet.
+
+
+
+
+## Current Data Flow
+
+```text
+GitHub Repository
+       ↓
+GitHub API
+       ↓
+Repository + Pull Requests
+       ↓
+Changed Files + Unified Diffs
+       ↓
+PostgreSQL
+       ↓
+Aegis Frontend
+       ↓
+Analysis Preparation
+       ↓
+Future AI Analysis
