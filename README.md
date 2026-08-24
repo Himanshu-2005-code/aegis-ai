@@ -100,3 +100,17 @@ Aegis Frontend
 Analysis Preparation
        ↓
 Future AI Analysis
+## Current API Capabilities
+
+The backend currently supports:
+
+- Health checks
+- Repository creation and retrieval
+- GitHub repository synchronization
+- Pull-request retrieval and creation
+- Persistent pull-request changed files and diffs
+- Analysis-run creation and status retrieval
+- Analysis preparation context retrieval
+- Pull-request findings retrieval
+
+The API is organized under `/api/v1` and uses typed Pydantic schemas with a service-layer architecture.
