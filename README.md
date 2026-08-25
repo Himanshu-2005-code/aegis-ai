@@ -114,3 +114,23 @@ The backend currently supports:
 - Pull-request findings retrieval
 
 The API is organized under `/api/v1` and uses typed Pydantic schemas with a service-layer architecture.
+## Analysis Lifecycle
+
+Aegis currently separates analysis preparation from AI analysis.
+
+```text
+Pull Request
+     ↓
+Create Analysis Run
+     ↓
+Queued
+     ↓
+Prepare Repository Context
+     ↓
+Collect PR + Diff + Repository Data
+     ↓
+Prepared
+     ↓
+Future AI/LLM Analysis
+     ↓
+Findings
