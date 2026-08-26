@@ -134,3 +134,21 @@ Prepared
 Future AI/LLM Analysis
      ↓
 Findings
+## GitHub Synchronization
+
+Repository synchronization imports data from GitHub into Aegis.
+
+The synchronization flow is:
+
+```text
+GitHub Repository
+       ↓
+Repository Metadata
+       ↓
+Pull Requests
+       ↓
+Changed Files
+       ↓
+Unified Diffs
+       ↓
+PostgreSQL
