@@ -152,3 +152,20 @@ Changed Files
 Unified Diffs
        ↓
 PostgreSQL
+
+## Development Roadmap
+
+### Completed
+- GitHub repository ingestion and synchronization
+- Persistent pull-request and diff storage
+- Deterministic analysis preparation
+
+### Next
+- Deterministic rule-based code analysis
+
+### Planned
+- AI/LLM-assisted code review
+- Agent-based review workflows
+- GitHub pull-request commenting and automated review
+
+AI/LLM analysis, agents, and GitHub commenting are not implemented yet.
