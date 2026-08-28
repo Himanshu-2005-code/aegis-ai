@@ -169,3 +169,17 @@ PostgreSQL
 - GitHub pull-request commenting and automated review
 
 AI/LLM analysis, agents, and GitHub commenting are not implemented yet.
+## Current Product Scope
+
+Aegis currently provides the foundation for an automated code-review platform:
+
+- GitHub repository import
+- Repository metadata synchronization
+- Pull-request synchronization
+- Changed-file and unified-diff persistence
+- Analysis preparation and lifecycle tracking
+- Backend-driven repository and pull-request views
+
+The current analysis pipeline is deterministic and preparation-focused. It does not yet use AI or LLMs to generate code-review findings.
+
+Future milestones will add deterministic rules, AI-assisted review, agent workflows, and GitHub pull-request feedback.
