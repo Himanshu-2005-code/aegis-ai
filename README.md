@@ -183,3 +183,16 @@ Aegis currently provides the foundation for an automated code-review platform:
 The current analysis pipeline is deterministic and preparation-focused. It does not yet use AI or LLMs to generate code-review findings.
 
 Future milestones will add deterministic rules, AI-assisted review, agent workflows, and GitHub pull-request feedback.
+
+## Development Principles
+
+Aegis is being developed incrementally with a focus on a clean and extensible architecture.
+
+- Keep GitHub integration isolated from application services.
+- Persist important repository, pull-request, diff, and analysis state in PostgreSQL.
+- Keep API contracts strongly typed.
+- Keep frontend API access centralized through reusable client modules.
+- Preserve graceful mock fallbacks during incremental development.
+- Separate deterministic analysis from future AI/LLM capabilities.
+- Avoid introducing AI-generated findings until the underlying analysis pipeline is reliable.
+- Keep changes focused and logically separated into small commits.
