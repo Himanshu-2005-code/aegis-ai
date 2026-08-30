@@ -196,3 +196,15 @@ Aegis is being developed incrementally with a focus on a clean and extensible ar
 - Separate deterministic analysis from future AI/LLM capabilities.
 - Avoid introducing AI-generated findings until the underlying analysis pipeline is reliable.
 - Keep changes focused and logically separated into small commits.
+## Current Architecture
+
+Aegis follows a layered architecture:
+
+- **Frontend** — Next.js interface for repositories, pull requests, diffs, findings, and analysis state.
+- **API** — FastAPI routes exposing typed application contracts.
+- **Services** — Application logic for repositories, pull requests, GitHub synchronization, analysis preparation, and findings.
+- **Integrations** — GitHub API client and external-service adapters.
+- **Persistence** — SQLAlchemy models with PostgreSQL and Alembic migrations.
+- **Analysis** — Deterministic preparation and future rule-based analysis, with AI/LLM capabilities planned for later stages.
+
+The layers are kept separate so GitHub ingestion, persistence, deterministic analysis, and future AI capabilities can evolve independently.
