@@ -208,3 +208,18 @@ Aegis follows a layered architecture:
 - **Analysis** — Deterministic preparation and future rule-based analysis, with AI/LLM capabilities planned for later stages.
 
 The layers are kept separate so GitHub ingestion, persistence, deterministic analysis, and future AI capabilities can evolve independently.
+## Aegis Data Flow
+
+The current repository review workflow follows this path:
+
+GitHub Repository
+→ Repository Synchronization
+→ Pull Requests
+→ Changed Files and Diffs
+→ PostgreSQL
+→ Analysis Preparation
+→ Frontend Review Workspace
+
+Repository and pull-request metadata are synchronized from GitHub and persisted locally. Changed files and available unified patches are stored for later analysis.
+
+The analysis preparation stage currently builds structured context from persisted repository, pull-request, and diff data. Actual AI/LLM reasoning is intentionally deferred to a later milestone.
