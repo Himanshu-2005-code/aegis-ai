@@ -223,3 +223,19 @@ GitHub Repository
 Repository and pull-request metadata are synchronized from GitHub and persisted locally. Changed files and available unified patches are stored for later analysis.
 
 The analysis preparation stage currently builds structured context from persisted repository, pull-request, and diff data. Actual AI/LLM reasoning is intentionally deferred to a later milestone.
+## Current API Scope
+
+The Aegis backend currently exposes APIs for:
+
+- Repository listing and retrieval
+- Repository creation and GitHub synchronization
+- Pull-request listing and retrieval
+- Persisted pull-request diff retrieval
+- Analysis-run creation and status
+- Analysis preparation context
+- Pull-request findings
+- Backend health checks
+
+The API is designed around typed request and response schemas, with application logic kept in the service layer.
+
+Future API milestones will add deterministic finding generation, AI-assisted analysis, agent workflows, and GitHub pull-request feedback.
