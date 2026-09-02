@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.schemas.analysis_run import AnalysisContext, AnalysisRunResponse
 from app.services.analysis_preparation_service import get_analysis_context
-from app.services.analysis_service import create_analysis_run, get_analysis_run_or_raise
+from app.services.analysis_service import create_analysis_run, get_analysis_run_or_raise, list_analysis_runs_for_pull_request
 from app.services.errors import (
     AnalysisNotFoundError,
     AnalysisPreparationError,
@@ -35,6 +35,17 @@ def create_analysis_endpoint(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except DatabaseOperationError as exc:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+
+
+@router.get("/pulls/{pull_request_id}/analysis", response_model=list[AnalysisRunResponse])
+def list_pull_request_analysis_endpoint(
+    pull_request_id: int,
+    db: Session = Depends(get_db),
+) -> list[AnalysisRunResponse]:
+    try:
+        return list_analysis_runs_for_pull_request(db, pull_request_id)
+    except PullRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.get("/analysis/{analysis_id}", response_model=AnalysisRunResponse)
