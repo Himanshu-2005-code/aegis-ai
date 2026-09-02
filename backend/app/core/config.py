@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str = ""
 
     OPENAI_API_KEY: str = ""
+    LLM_PROVIDER: str = "openai_compatible"
+    LLM_API_KEY: str = ""
+    LLM_BASE_URL: str = "https://api.openai.com/v1"
+    LLM_MODEL: str = "gpt-4o-mini"
 
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
