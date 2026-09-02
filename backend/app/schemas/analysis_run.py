@@ -7,6 +7,19 @@ class AnalysisRunCreate(BaseModel):
     status: str = "queued"
 
 
+class AnalysisSummary(BaseModel):
+    changed_file_count: int | None = None
+    files_with_patches: int | None = None
+    files_missing_patches: int | None = None
+    additions: int | None = None
+    deletions: int | None = None
+    files_analyzed: int | None = None
+    added_lines: int | None = None
+    finding_count: int | None = None
+    severity_counts: dict[str, int] | None = None
+    ai_status: str | None = None
+
+
 class AnalysisRunResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -17,7 +30,7 @@ class AnalysisRunResponse(BaseModel):
     started_at: datetime | None
     completed_at: datetime | None
     error_message: str | None
-    summary: dict[str, int] | None
+    summary: AnalysisSummary | None
     created_at: datetime
 
 
