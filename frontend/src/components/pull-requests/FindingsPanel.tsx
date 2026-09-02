@@ -36,9 +36,9 @@ export default function FindingsPanel({ findings }: FindingsPanelProps) {
               </div>
               <p className="text-xs text-[var(--aegis-muted)]">{finding.description}</p>
               <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-[var(--aegis-muted)]">
-                <span>{finding.category}</span>
+                <span>{finding.ruleId ?? finding.category}</span>
                 <span>
-                  {finding.file}:{finding.line}
+                  {finding.file}{finding.line !== null ? `:${finding.line}` : ''}
                 </span>
                 <span>{finding.agent}</span>
                 <span>confidence {(finding.confidence * 100).toFixed(0)}%</span>
