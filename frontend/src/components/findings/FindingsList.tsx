@@ -98,14 +98,14 @@ export default function FindingsList({ findings }: FindingsListProps) {
                 <div>
                   <p className="text-sm font-medium text-[var(--aegis-text)]">{finding.title}</p>
                   <p className="mt-1 text-[11px] text-[var(--aegis-muted)]">
-                    {finding.file}:{finding.line} · {finding.agent}
+                    {finding.file}{finding.line !== null ? `:${finding.line}` : ''} · {finding.ruleId ?? finding.category} · {finding.agent}
                   </p>
                 </div>
                 <Badge tone={severityTone[finding.severity]}>{finding.severity}</Badge>
               </div>
               <p className="text-sm text-[var(--aegis-muted)]">{finding.description}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-[var(--aegis-muted)]">
-                <span>{finding.category}</span>
+                <span>{finding.ruleId ?? finding.category}</span>
                 <span>Confidence {(finding.confidence * 100).toFixed(0)}%</span>
                 <span>Status: {finding.status ?? 'open'}</span>
               </div>

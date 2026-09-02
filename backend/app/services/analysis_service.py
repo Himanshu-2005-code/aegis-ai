@@ -23,10 +23,16 @@ def get_analysis_run_or_raise(db: Session, analysis_id: int) -> AnalysisRun:
     return analysis_run
 
 
-def get_latest_analysis_for_pull_request(db: Session, pull_request_id: int) -> AnalysisRun | None:
+def list_analysis_runs_for_pull_request(db: Session, pull_request_id: int) -> list[AnalysisRun]:
+    get_pull_request_by_id_or_raise(db, pull_request_id)
     statement = (
         select(AnalysisRun)
         .where(AnalysisRun.pull_request_id == pull_request_id)
         .order_by(AnalysisRun.created_at.desc(), AnalysisRun.id.desc())
     )
-    return db.scalar(statement)
+    return list(db.scalars(statement).all())
+
+
+def get_latest_analysis_for_pull_request(db: Session, pull_request_id: int) -> AnalysisRun | None:
+    runs = list_analysis_runs_for_pull_request(db, pull_request_id)
+    return runs[0] if runs else None

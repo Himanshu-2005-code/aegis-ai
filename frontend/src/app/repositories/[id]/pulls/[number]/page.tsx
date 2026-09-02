@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 import AnalysisProgress from '../../../../../components/analysis/AnalysisProgress';
@@ -14,7 +14,7 @@ import EmptyState from '../../../../../components/ui/EmptyState';
 import LoadingState from '../../../../../components/ui/LoadingState';
 import MetricCard from '../../../../../components/ui/MetricCard';
 import Tabs from '../../../../../components/ui/Tabs';
-import { getAnalysisRun, createAnalysisRun, getPullRequest, getPullRequestDiff, listFindingsForPullRequest } from '../../../../../lib/api/pullRequests';
+import { getAnalysisRun, createAnalysisRun, getPullRequest, getPullRequestDiff, listAnalysisRunsForPullRequest, listFindingsForPullRequest } from '../../../../../lib/api/pullRequests';
 import { getRepository } from '../../../../../lib/api/repositories';
 import { toAnalysisStageData, toDiffFile, toFinding, toPullRequestSummary, normalizeAnalysisStatus } from '../../../../../lib/api/mappers';
 import {
@@ -42,6 +42,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
   const [findings, setFindings] = useState<Finding[]>([]);
   const [diffFiles, setDiffFiles] = useState<DiffFile[]>([]);
   const [analysisRun, setAnalysisRun] = useState<AnalysisRun | null>(null);
+  const [analysisHistory, setAnalysisHistory] = useState<AnalysisRun[]>([]);
   const [activeTab, setActiveTab] = useState<PullRequestTab>('overview');
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -57,6 +58,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
         const backendRepository = await getRepository(repositoryId);
         const backendPullRequest = await getPullRequest(repositoryId, pullNumber);
         const backendFindings = await listFindingsForPullRequest(backendPullRequest.id);
+        const backendAnalysisHistory = await listAnalysisRunsForPullRequest(backendPullRequest.id).catch(() => []);
         let backendDiffFiles: DiffFile[] | null = null;
         try {
           const backendDiff = await getPullRequestDiff(backendPullRequest.id);
@@ -69,15 +71,18 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
           return;
         }
 
+        const latestBackendRun = backendAnalysisHistory[0] ?? null;
         const mappedPullRequest = toPullRequestSummary(
           backendPullRequest,
-          backendRepository.full_name || `${backendRepository.owner}/${backendRepository.name}`
+          backendRepository.full_name || `${backendRepository.owner}/${backendRepository.name}`,
+          latestBackendRun ? normalizeAnalysisStatus(latestBackendRun.status) : 'queued'
         );
 
         setPullRequest(mappedPullRequest);
         setFindings(backendFindings.map((finding) => toFinding(mappedPullRequest.id, finding)));
         setDiffFiles(backendDiffFiles ?? listMockDiffFiles());
-        setAnalysisRun(null);
+        setAnalysisRun(latestBackendRun);
+        setAnalysisHistory(backendAnalysisHistory);
         setApiError(null);
       } catch {
         if (!isMounted) {
@@ -131,6 +136,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
       setIsStartingAnalysis(true);
       const createdAnalysis = await createAnalysisRun(pullRequest.id);
       setAnalysisRun(createdAnalysis);
+      setAnalysisHistory((current) => [createdAnalysis, ...current]);
       setPullRequest((current) =>
         current ? { ...current, analysisStatus: normalizeAnalysisStatus(createdAnalysis.status) } : current
       );
@@ -142,16 +148,15 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
     }
   }
 
-  const highRiskFindings = findings.filter((finding) => ['critical', 'high'].includes(finding.severity));
-  const reviewScore = useMemo(() => {
-    const weighted = findings.reduce((sum, finding) => {
-      const weight = { critical: 15, high: 10, medium: 5, low: 2, info: 1 }[finding.severity];
-      return sum + weight;
-    }, 0);
-    return Math.max(60, 96 - weighted);
-  }, [findings]);
-
   const currentAnalysisStages = analysisRun ? toAnalysisStageData(analysisRun) : listMockAnalysisStages();
+  const analysisSummary = analysisRun?.summary ?? null;
+  const totalFindings = analysisSummary?.finding_count ?? findings.length;
+  const highCount = analysisSummary?.severity_counts?.high ?? 0;
+  const mediumCount = analysisSummary?.severity_counts?.medium ?? 0;
+  const lowCount = analysisSummary?.severity_counts?.low ?? 0;
+  const filesAnalyzed = analysisSummary?.files_analyzed ?? pullRequest?.changedFiles ?? 0;
+  const addedLines = analysisSummary?.added_lines ?? pullRequest?.additions ?? 0;
+  const latestAnalysisTimestamp = analysisRun?.completed_at ?? analysisRun?.started_at ?? analysisRun?.created_at ?? pullRequest?.updatedAt ?? null;
 
   if (loading) {
     return (
@@ -221,28 +226,73 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
         {activeTab === 'overview' ? (
           <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
             <div className="space-y-6 xl:col-span-8">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <MetricCard label="Review score" value={`${reviewScore}/100`} />
-                <MetricCard label="Critical + High" value={highRiskFindings.length} />
-                <MetricCard label="Files reviewed" value={pullRequest.changedFiles} />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <MetricCard label="Status" value={analysisRun?.status ?? 'queued'} />
+                <MetricCard label="Findings" value={totalFindings} />
+                <MetricCard label="Files analyzed" value={filesAnalyzed} />
+                <MetricCard label="Added lines" value={addedLines} />
+                <MetricCard label="High" value={highCount} />
+                <MetricCard label="Medium" value={mediumCount} />
               </div>
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Review Summary</CardTitle>
+                  <CardTitle>Analysis Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-[var(--aegis-muted)]">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+                      <div className="text-[11px] uppercase tracking-[0.12em] text-[var(--aegis-muted)]">Severity</div>
+                      <div className="mt-2 flex items-center gap-2 text-sm text-[var(--aegis-text)]">
+                        <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px]">High {highCount}</span>
+                        <span className="rounded-full border border-yellow-500/30 bg-yellow-500/10 px-2 py-0.5 text-[11px]">Medium {mediumCount}</span>
+                        <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[11px]">Low {lowCount}</span>
+                      </div>
+                    </div>
+                    <div className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+                      <div className="text-[11px] uppercase tracking-[0.12em] text-[var(--aegis-muted)]">Latest run</div>
+                      <div className="mt-2 text-sm text-[var(--aegis-text)]">
+                        {latestAnalysisTimestamp ? new Date(latestAnalysisTimestamp).toLocaleString() : 'No analysis yet'}
+                      </div>
+                    </div>
+                  </div>
                   <p>
-                    Aegis is connected to the backend review workflow. This page loads the pull request and findings from
-                    the API, and the analysis action creates a queued backend analysis entry instead of pretending a live AI run has concluded.
-                  </p>
-                  <p>
-                    {analysisRun ? `Analysis run #${analysisRun.id} is currently ${analysisRun.status}.` : 'No active backend analysis run has started yet.'}
+                    {analysisRun
+                      ? `Run #${analysisRun.id} is ${analysisRun.status}.${analysisRun.error_message ? ` ${analysisRun.error_message}` : ''}`
+                      : 'No backend analysis run has started yet.'}
                   </p>
                 </CardContent>
               </Card>
 
               <AnalysisProgress stages={currentAnalysisStages} />
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Analysis History</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm text-[var(--aegis-muted)]">
+                  {analysisHistory.length === 0 ? (
+                    <p>No previous analysis runs available yet.</p>
+                  ) : (
+                    analysisHistory.map((historyRun) => (
+                      <div key={historyRun.id} className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] p-3">
+                        <div>
+                          <div className="text-[var(--aegis-text)]">Run #{historyRun.id}</div>
+                          <div className="text-xs text-[var(--aegis-muted)]">
+                            {historyRun.completed_at ? new Date(historyRun.completed_at).toLocaleString() : new Date(historyRun.created_at).toLocaleString()}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[var(--aegis-text)] capitalize">{historyRun.status}</div>
+                          <div className="text-xs text-[var(--aegis-muted)]">
+                            {historyRun.summary?.finding_count ?? 0} findings
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
             </div>
 
             <aside className="space-y-6 xl:col-span-4">
@@ -273,21 +323,12 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
               </Card>
 
               <Card>
-                <CardHeader>
-                  <CardTitle>AI Review Status</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
+                <CardHeader><CardTitle>Preparation Status</CardTitle></CardHeader>
+                <CardContent className="space-y-3 text-sm text-[var(--aegis-muted)]">
+                  <p>Deterministic rule-based review can generate explainable findings from the synchronized diff.</p>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-[var(--aegis-muted)]">Policy check</span>
-                    <span className="text-sm text-emerald-300">Passed</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-[var(--aegis-muted)]">Security audit</span>
-                    <span className="text-sm text-amber-300">Needs review</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-[var(--aegis-muted)]">Architectural check</span>
-                    <span className="text-sm text-cyan-300">{analysisRun ? analysisRun.status : 'Queued'}</span>
+                    <span>Prepared files</span>
+                    <span className="text-[var(--aegis-text)]">{analysisRun?.summary?.files_with_patches ?? analysisRun?.summary?.files_analyzed ?? 'Not prepared'}</span>
                   </div>
                 </CardContent>
               </Card>

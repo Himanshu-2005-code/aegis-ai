@@ -52,7 +52,8 @@ export type Finding = {
   title: string;
   description: string;
   file: string;
-  line: number;
+  line: number | null;
+  ruleId?: string;
   agent: string;
   confidence: number;
   status?: 'open' | 'triaged' | 'fixed' | 'dismissed';

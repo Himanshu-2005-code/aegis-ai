@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.config import settings
 from app.models.analysis_run import AnalysisRun
 from app.models.changed_file import ChangedFile
 from app.models.pull_request import PullRequest
@@ -24,6 +25,8 @@ from app.services.errors import (
     PullRequestNotFoundError,
     UnsynchronizedPullRequestError,
 )
+from app.services.rule_engine import run_deterministic_rule_engine
+from app.services.ai_review_service import review_with_ai, to_persisted_findings
 
 
 def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
@@ -38,7 +41,44 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
         analysis_run.status = "running"
         analysis_run.started_at = datetime.now(timezone.utc)
         context = build_analysis_context(db, analysis_run.id, pull_request)
-        analysis_run.summary = context.diff_summary.model_dump()
+        findings = run_deterministic_rule_engine(db, analysis_run, context)
+        ai_status = "skipped"
+        try:
+            ai_findings = to_persisted_findings(
+                analysis_run.id,
+                review_with_ai(context),
+            )
+            existing_keys = {
+                (item.rule_id, item.file_path, item.line_number) for item in findings
+            }
+            for finding in ai_findings:
+                key = (finding.rule_id, finding.file_path, finding.line_number)
+                if key not in existing_keys:
+                    findings.append(finding)
+                    existing_keys.add(key)
+            if ai_findings:
+                db.add_all(ai_findings)
+                db.flush()
+                ai_status = "completed"
+            elif settings.LLM_API_KEY or settings.OPENAI_API_KEY:
+                ai_status = "completed_no_findings"
+        except (RuntimeError, ValueError, TypeError, KeyError):
+            ai_status = "unavailable"
+        severity_counts = {"low": 0, "medium": 0, "high": 0, "critical": 0, "info": 0}
+        for finding in findings:
+            severity_counts.setdefault(finding.severity.lower(), 0)
+            severity_counts[finding.severity.lower()] += 1
+
+        added_lines = sum(item.additions for item in context.changed_files)
+        analysis_run.summary = {
+            **context.diff_summary.model_dump(),
+            "files_analyzed": len(context.changed_files),
+            "added_lines": added_lines,
+            "finding_count": len(findings),
+            "severity_counts": severity_counts,
+            "ai_status": ai_status,
+        }
+        analysis_run.score = len(findings)
         analysis_run.status = "completed"
         analysis_run.completed_at = datetime.now(timezone.utc)
         db.commit()
@@ -51,6 +91,13 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
     except SQLAlchemyError as exc:
         db.rollback()
         raise DatabaseOperationError("Unable to persist analysis preparation state") from exc
+    except Exception as exc:  # pragma: no cover - safety net for deterministic rule failures
+        db.rollback()
+        analysis_run.status = "failed"
+        analysis_run.error_message = str(exc)
+        analysis_run.completed_at = datetime.now(timezone.utc)
+        db.commit()
+        raise AnalysisPreparationError("Deterministic analysis failed") from exc
 
     db.refresh(analysis_run)
     return analysis_run
