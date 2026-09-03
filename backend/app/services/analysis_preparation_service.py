@@ -88,7 +88,6 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
             "severity_counts": severity_counts,
             "ai_status": ai_status,
         }
-        analysis_run.score = len(findings)
         analysis_run.status = "completed"
         analysis_run.completed_at = datetime.now(timezone.utc)
         db.commit()
