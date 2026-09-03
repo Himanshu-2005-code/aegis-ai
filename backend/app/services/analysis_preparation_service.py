@@ -27,6 +27,7 @@ from app.services.errors import (
 from app.services.rule_engine import run_deterministic_rule_engine
 from app.services.ai_review_service import (
     get_configured_provider,
+    get_provider_metadata,
     review_with_ai,
     to_persisted_findings,
 )
@@ -46,11 +47,13 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
         context = build_analysis_context(db, analysis_run.id, pull_request)
         findings = run_deterministic_rule_engine(db, analysis_run, context)
         ai_status = "skipped"
+        ai_metadata = None
         try:
             provider = get_configured_provider()
             if provider is None:
                 ai_status = "skipped"
             else:
+                ai_metadata = get_provider_metadata(provider)
                 ai_findings = to_persisted_findings(
                     analysis_run.id,
                     review_with_ai(context, provider=provider),
@@ -88,6 +91,11 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
             "severity_counts": severity_counts,
             "ai_status": ai_status,
         }
+        if ai_metadata is not None:
+            analysis_run.summary["ai"] = {
+                **ai_metadata,
+                "status": ai_status,
+            }
         analysis_run.status = "completed"
         analysis_run.completed_at = datetime.now(timezone.utc)
         db.commit()

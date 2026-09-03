@@ -87,6 +87,18 @@ def get_configured_provider() -> LLMProvider | None:
     )
 
 
+def get_provider_metadata(provider: LLMProvider) -> dict[str, str]:
+    if isinstance(provider, OpenAICompatibleProvider):
+        return {
+            "provider": "openai_compatible",
+            "model": provider.model,
+        }
+    return {
+        "provider": provider.__class__.__name__,
+        "model": "unknown",
+    }
+
+
 def review_with_ai(context: AnalysisContext, provider: LLMProvider | None = None) -> list[AIReviewFinding]:
     provider = provider or get_configured_provider()
     if provider is None:
