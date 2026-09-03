@@ -18,6 +18,7 @@ class AnalysisSummary(BaseModel):
     finding_count: int | None = None
     severity_counts: dict[str, int] | None = None
     ai_status: str | None = None
+    ai: dict[str, str] | None = None
 
 
 class AnalysisRunResponse(BaseModel):

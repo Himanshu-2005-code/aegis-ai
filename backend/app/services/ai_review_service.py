@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 from app.core.config import settings
 from app.models.finding import Finding
 from app.schemas.analysis_run import AnalysisContext
+from app.services.rule_engine import _parse_added_lines
 
 AI_RULE_IDS = {"AI_BUG", "AI_SECURITY", "AI_CORRECTNESS", "AI_MAINTAINABILITY"}
 SEVERITIES = {"critical", "high", "medium", "low", "info"}
@@ -86,6 +87,18 @@ def get_configured_provider() -> LLMProvider | None:
     )
 
 
+def get_provider_metadata(provider: LLMProvider) -> dict[str, str]:
+    if isinstance(provider, OpenAICompatibleProvider):
+        return {
+            "provider": "openai_compatible",
+            "model": provider.model,
+        }
+    return {
+        "provider": provider.__class__.__name__,
+        "model": "unknown",
+    }
+
+
 def review_with_ai(context: AnalysisContext, provider: LLMProvider | None = None) -> list[AIReviewFinding]:
     provider = provider or get_configured_provider()
     if provider is None:
@@ -132,6 +145,14 @@ def _normalize_findings(raw: object, context: AnalysisContext) -> list[AIReviewF
         return []
 
     valid_files = {item.filename for item in context.changed_files}
+    added_line_numbers = {
+        item.filename: {
+            line_number
+            for line_number, _ in _parse_added_lines(item.patch)
+            if line_number is not None
+        }
+        for item in context.changed_files
+    }
     normalized: list[AIReviewFinding] = []
     seen: set[tuple[str, str | None, int | None]] = set()
     for item in raw["findings"]:
@@ -154,7 +175,13 @@ def _normalize_findings(raw: object, context: AnalysisContext) -> list[AIReviewF
             or not isinstance(description, str)
             or not description.strip()
             or (file_path is not None and file_path not in valid_files)
+            or (line_number is not None and file_path is None)
             or (line_number is not None and (not isinstance(line_number, int) or line_number < 1))
+            or (
+                line_number is not None
+                and file_path is not None
+                and line_number not in added_line_numbers.get(file_path, set())
+            )
             or not isinstance(confidence, (int, float))
             or not 0 <= float(confidence) <= 1
         ):

@@ -4,7 +4,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.config import settings
 from app.models.analysis_run import AnalysisRun
 from app.models.changed_file import ChangedFile
 from app.models.pull_request import PullRequest
@@ -26,7 +25,12 @@ from app.services.errors import (
     UnsynchronizedPullRequestError,
 )
 from app.services.rule_engine import run_deterministic_rule_engine
-from app.services.ai_review_service import review_with_ai, to_persisted_findings
+from app.services.ai_review_service import (
+    get_configured_provider,
+    get_provider_metadata,
+    review_with_ai,
+    to_persisted_findings,
+)
 
 
 def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
@@ -43,26 +47,35 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
         context = build_analysis_context(db, analysis_run.id, pull_request)
         findings = run_deterministic_rule_engine(db, analysis_run, context)
         ai_status = "skipped"
+        ai_metadata = None
         try:
-            ai_findings = to_persisted_findings(
-                analysis_run.id,
-                review_with_ai(context),
-            )
-            existing_keys = {
-                (item.rule_id, item.file_path, item.line_number) for item in findings
-            }
-            for finding in ai_findings:
-                key = (finding.rule_id, finding.file_path, finding.line_number)
-                if key not in existing_keys:
-                    findings.append(finding)
-                    existing_keys.add(key)
-            if ai_findings:
-                db.add_all(ai_findings)
-                db.flush()
-                ai_status = "completed"
-            elif settings.LLM_API_KEY or settings.OPENAI_API_KEY:
-                ai_status = "completed_no_findings"
-        except (RuntimeError, ValueError, TypeError, KeyError):
+            provider = get_configured_provider()
+            if provider is None:
+                ai_status = "skipped"
+            else:
+                ai_metadata = get_provider_metadata(provider)
+                ai_findings = to_persisted_findings(
+                    analysis_run.id,
+                    review_with_ai(context, provider=provider),
+                )
+                existing_keys = {
+                    (item.rule_id, item.file_path, item.line_number) for item in findings
+                }
+                unique_ai_findings = []
+                for finding in ai_findings:
+                    key = (finding.rule_id, finding.file_path, finding.line_number)
+                    if key not in existing_keys:
+                        unique_ai_findings.append(finding)
+                        existing_keys.add(key)
+                if unique_ai_findings:
+                    with db.begin_nested():
+                        db.add_all(unique_ai_findings)
+                        db.flush()
+                    findings.extend(unique_ai_findings)
+                    ai_status = "completed"
+                else:
+                    ai_status = "completed_no_findings"
+        except Exception:
             ai_status = "unavailable"
         severity_counts = {"low": 0, "medium": 0, "high": 0, "critical": 0, "info": 0}
         for finding in findings:
@@ -78,7 +91,11 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
             "severity_counts": severity_counts,
             "ai_status": ai_status,
         }
-        analysis_run.score = len(findings)
+        if ai_metadata is not None:
+            analysis_run.summary["ai"] = {
+                **ai_metadata,
+                "status": ai_status,
+            }
         analysis_run.status = "completed"
         analysis_run.completed_at = datetime.now(timezone.utc)
         db.commit()
