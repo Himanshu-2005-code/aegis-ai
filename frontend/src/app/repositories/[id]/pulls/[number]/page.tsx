@@ -6,6 +6,7 @@ import Link from 'next/link';
 import AnalysisProgress from '../../../../../components/analysis/AnalysisProgress';
 import DiffViewer from '../../../../../components/diff/DiffViewer';
 import FindingsList from '../../../../../components/findings/FindingsList';
+import PublishReviewButton from '../../../../../components/pull-requests/PublishReviewButton';
 import PullRequestHeader from '../../../../../components/pull-requests/PullRequestHeader';
 import Shell from '../../../../../components/layout/Shell';
 import Button from '../../../../../components/ui/Button';
@@ -148,6 +149,19 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
     }
   }
 
+  async function handleReviewPublished() {
+    if (!analysisRun) {
+      return;
+    }
+    try {
+      const refreshedRun = await getAnalysisRun(analysisRun.id);
+      setAnalysisRun(refreshedRun);
+      setAnalysisHistory((current) => current.map((run) => (run.id === refreshedRun.id ? refreshedRun : run)));
+    } catch {
+      // Keep the prior state visible; PublishReviewButton already surfaced the failure.
+    }
+  }
+
   const currentAnalysisStages = analysisRun ? toAnalysisStageData(analysisRun) : listMockAnalysisStages();
   const analysisSummary = analysisRun?.summary ?? null;
   const totalFindings = analysisSummary?.finding_count ?? findings.length;
@@ -193,6 +207,15 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
           <Button size="sm" onClick={handleRunAnalysis} disabled={isStartingAnalysis}>
             {isStartingAnalysis ? 'Starting analysis...' : 'Run Analysis'}
           </Button>
+          {analysisRun && analysisRun.status === 'completed' ? (
+            <PublishReviewButton
+              analysisId={analysisRun.id}
+              githubReviewStatus={analysisRun.github_review_status}
+              githubReviewId={analysisRun.github_review_id}
+              githubReviewError={analysisRun.github_review_error}
+              onPublished={handleReviewPublished}
+            />
+          ) : null}
         </div>
       }
     >
