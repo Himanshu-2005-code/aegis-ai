@@ -76,3 +76,19 @@ class GitHubRateLimitError(GitHubSyncError):
 
 class GitHubMalformedResponseError(GitHubSyncError):
     pass
+
+
+class GitHubValidationError(GitHubSyncError):
+    pass
+
+
+class AnalysisRunNotCompletedError(ConflictError):
+    pass
+
+
+class GitHubReviewAlreadyPublishedError(ConflictError):
+    pass
+
+
+class PullRequestChangedSinceAnalysisError(ConflictError):
+    pass
