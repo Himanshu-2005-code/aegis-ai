@@ -20,6 +20,7 @@ class AnalysisRun(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    analyzed_head_sha: Mapped[str | None] = mapped_column(String(40), nullable=True)
     github_review_status: Mapped[str] = mapped_column(String(50), nullable=False, server_default="not_published")
     github_review_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     github_review_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

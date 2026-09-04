@@ -45,6 +45,7 @@ def prepare_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
         analysis_run.status = "running"
         analysis_run.started_at = datetime.now(timezone.utc)
         context = build_analysis_context(db, analysis_run.id, pull_request)
+        analysis_run.analyzed_head_sha = pull_request.head_sha
         findings = run_deterministic_rule_engine(db, analysis_run, context)
         ai_status = "skipped"
         ai_metadata = None
