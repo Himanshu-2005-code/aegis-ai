@@ -32,6 +32,7 @@ class PullRequestResponse(BaseModel):
     target_branch: str
     state: str
     github_url: str | None
+    head_sha: str | None
     github_created_at: datetime | None
     github_updated_at: datetime | None
     changed_files: int
