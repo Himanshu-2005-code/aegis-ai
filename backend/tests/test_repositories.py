@@ -8,7 +8,9 @@ def test_create_repository(client):
             "github_id": 987654329,
             "owner": "Himanshu-2005-code",
             "name": "test-repository-1",
+            "full_name": "Himanshu-2005-code/test-repository-1",
             "url": "https://github.com/Himanshu-2005-code/test-repository-1",
+            "default_branch": "main",
         },
     )
 
@@ -30,7 +32,9 @@ def test_list_repositories(client):
             "github_id": 987654329,
             "owner": "Himanshu-2005-code",
             "name": "test-repository-1",
+            "full_name": "Himanshu-2005-code/test-repository-1",
             "url": "https://github.com/Himanshu-2005-code/test-repository-1",
+            "default_branch": "main",
         },
     )
 
