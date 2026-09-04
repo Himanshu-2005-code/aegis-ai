@@ -1,6 +1,14 @@
 import client from './client';
 
-import type { ApiAnalysisContext, ApiAnalysisRun, ApiFinding, ApiPullRequest, ApiPullRequestCreate, ApiPullRequestDiff } from './types';
+import type {
+  ApiAnalysisContext,
+  ApiAnalysisRun,
+  ApiFinding,
+  ApiGitHubReviewPublish,
+  ApiPullRequest,
+  ApiPullRequestCreate,
+  ApiPullRequestDiff,
+} from './types';
 
 export async function listPullRequests(repositoryId: number): Promise<ApiPullRequest[]> {
   const response = await client.get<ApiPullRequest[]>(`/repositories/${repositoryId}/pulls`);
@@ -47,5 +55,10 @@ export async function getAnalysisContext(analysisId: number): Promise<ApiAnalysi
 
 export async function getPullRequestDiff(pullRequestId: number): Promise<ApiPullRequestDiff> {
   const response = await client.get<ApiPullRequestDiff>(`/pulls/${pullRequestId}/diff`);
+  return response.data;
+}
+
+export async function publishAnalysisReview(analysisId: number): Promise<ApiGitHubReviewPublish> {
+  const response = await client.post<ApiGitHubReviewPublish>(`/analysis/${analysisId}/publish`);
   return response.data;
 }
