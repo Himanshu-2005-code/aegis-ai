@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 from app.models.analysis_run import AnalysisRun
 from app.models.changed_file import ChangedFile
+from app.models.finding import Finding
 from app.models.pull_request import PullRequest
 from app.models.repository import Repository
 from app.schemas.analysis_run import (
@@ -117,6 +118,25 @@ def create_analysis_run(db, pull_request, *, status="running", **overrides):
     db.commit()
     db.refresh(analysis_run)
     return analysis_run
+
+
+def create_finding(db, analysis_run, **overrides):
+    defaults = dict(
+        severity="medium",
+        status="open",
+        title="Example finding",
+        description="Example finding description.",
+        file_path="app.py",
+        line_number=2,
+        rule_id="AI_BUG",
+        confidence=0.8,
+    )
+    defaults.update(overrides)
+    finding = Finding(analysis_run_id=analysis_run.id, **defaults)
+    db.add(finding)
+    db.commit()
+    db.refresh(finding)
+    return finding
 
 
 def create_synced_pull_request(db, **overrides):
