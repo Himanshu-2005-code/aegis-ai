@@ -32,6 +32,12 @@ class GitHubMissingPatchError(GitHubClientError):
     pass
 
 
+class GitHubValidationError(GitHubClientError):
+    """Raised when GitHub rejects a request as semantically invalid (HTTP 422),
+    e.g. a review comment referencing a diff position GitHub does not accept.
+    """
+
+
 class GitHubClient:
     BASE_URL = "https://api.github.com"
 
@@ -49,12 +55,8 @@ class GitHubClient:
             timeout=10.0,
         )
 
-    def _get_json(self, path: str, params: dict[str, str | int] | None = None) -> object:
-        try:
-            response = self.client.get(path, params=params)
-        except httpx.HTTPError as exc:
-            raise GitHubClientError("Unable to reach GitHub") from exc
-
+    @staticmethod
+    def _raise_for_error_status(response: httpx.Response) -> None:
         if response.status_code == 404:
             raise GitHubRepositoryNotFoundError("GitHub repository or pull request was not found")
         if response.status_code in {401, 403}:
@@ -63,8 +65,18 @@ class GitHubClient:
             raise GitHubUnauthorizedError("GitHub access was denied; the repository may be private")
         if response.status_code == 429:
             raise GitHubRateLimitError("GitHub API rate limit has been reached")
+        if response.status_code == 422:
+            raise GitHubValidationError("GitHub rejected the request as invalid")
         if response.is_error:
             raise GitHubClientError(f"GitHub returned error {response.status_code}")
+
+    def _get_json(self, path: str, params: dict[str, str | int] | None = None) -> object:
+        try:
+            response = self.client.get(path, params=params)
+        except httpx.HTTPError as exc:
+            raise GitHubClientError("Unable to reach GitHub") from exc
+
+        self._raise_for_error_status(response)
 
         try:
             return response.json()
@@ -133,19 +145,45 @@ class GitHubClient:
             )
         except httpx.HTTPError as exc:
             raise GitHubClientError("Unable to reach GitHub") from exc
-        if response.status_code == 404:
-            raise GitHubRepositoryNotFoundError("GitHub repository or pull request was not found")
-        if response.status_code in {401, 403}:
-            if response.headers.get("X-RateLimit-Remaining") == "0":
-                raise GitHubRateLimitError("GitHub API rate limit has been reached")
-            raise GitHubUnauthorizedError("GitHub access was denied; the repository may be private")
-        if response.status_code == 429:
-            raise GitHubRateLimitError("GitHub API rate limit has been reached")
-        if response.is_error:
-            raise GitHubClientError(f"GitHub returned error {response.status_code}")
+        self._raise_for_error_status(response)
         if not response.text:
             raise GitHubMissingPatchError("GitHub did not provide unified diff content")
         return response.text
+
+    def create_review(
+        self,
+        owner: str,
+        name: str,
+        number: int,
+        commit_id: str,
+        body: str,
+        comments: list[dict[str, object]],
+    ) -> dict:
+        """Publish a single GitHub-native pull request review (one API call,
+        one grouped review in GitHub's UI) rather than N individual comments.
+        Always posted as event="COMMENT" - Aegis never approves or requests
+        changes on its own; it only surfaces findings.
+        """
+        payload = {
+            "commit_id": commit_id,
+            "body": body,
+            "event": "COMMENT",
+            "comments": comments,
+        }
+        try:
+            response = self.client.post(f"/repos/{owner}/{name}/pulls/{number}/reviews", json=payload)
+        except httpx.HTTPError as exc:
+            raise GitHubClientError("Unable to reach GitHub") from exc
+
+        self._raise_for_error_status(response)
+
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise GitHubMalformedResponseError("GitHub returned malformed JSON") from exc
+        if not isinstance(data, dict) or "id" not in data:
+            raise GitHubMalformedResponseError("GitHub review response is missing an id")
+        return data
 
     @staticmethod
     def _to_pull_request(data: object) -> GitHubPullRequest:
@@ -154,7 +192,7 @@ class GitHubClient:
         try:
             return GitHubPullRequest(
                 number=data["number"], title=data["title"], body=data.get("body"), state=data["state"],
-                html_url=data["html_url"], user=data["user"]["login"],
+                html_url=data["html_url"], user=data["user"]["login"], sha=data["head"]["sha"],
                 source_branch=data["head"]["ref"], target_branch=data["base"]["ref"],
                 changed_files=data.get("changed_files", 0), additions=data.get("additions", 0),
                 deletions=data.get("deletions", 0), created_at=data.get("created_at"), updated_at=data.get("updated_at"),

@@ -23,6 +23,7 @@ class PullRequest(Base):
     target_branch: Mapped[str] = mapped_column(String(255), nullable=False)
     state: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     github_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    head_sha: Mapped[str | None] = mapped_column(String(40), nullable=True)
     github_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     github_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     changed_files: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

@@ -20,6 +20,7 @@ class GitHubPullRequest(BaseModel):
     state: str
     html_url: HttpUrl
     user: str
+    sha: str
     source_branch: str
     target_branch: str
     changed_files: int

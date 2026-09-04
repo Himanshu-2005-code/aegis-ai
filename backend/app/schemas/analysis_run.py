@@ -32,6 +32,11 @@ class AnalysisRunResponse(BaseModel):
     completed_at: datetime | None
     error_message: str | None
     summary: AnalysisSummary | None
+    analyzed_head_sha: str | None
+    github_review_status: str
+    github_review_id: int | None
+    github_review_published_at: datetime | None
+    github_review_error: str | None
     created_at: datetime
 
 

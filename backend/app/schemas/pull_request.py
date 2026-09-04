@@ -12,6 +12,7 @@ class PullRequestCreate(BaseModel):
     target_branch: str
     state: str = "open"
     github_url: str | None = None
+    head_sha: str | None = None
     github_created_at: datetime | None = None
     github_updated_at: datetime | None = None
     changed_files: int = 0
@@ -32,6 +33,7 @@ class PullRequestResponse(BaseModel):
     target_branch: str
     state: str
     github_url: str | None
+    head_sha: str | None
     github_created_at: datetime | None
     github_updated_at: datetime | None
     changed_files: int

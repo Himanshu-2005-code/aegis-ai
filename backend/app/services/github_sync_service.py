@@ -106,6 +106,7 @@ def _upsert_pull_request(db: Session, repository: Repository, github_pr: GitHubP
     pull_request.target_branch = github_pr.target_branch
     pull_request.state = github_pr.state
     pull_request.github_url = str(github_pr.html_url)
+    pull_request.head_sha = github_pr.sha
     pull_request.github_created_at = github_pr.created_at
     pull_request.github_updated_at = github_pr.updated_at
     pull_request.changed_files = github_pr.changed_files
