@@ -1,5 +1,8 @@
+from app.integrations.github.client import GitHubUnauthorizedError as ClientUnauthorizedError
+from app.integrations.github.schemas import GitHubPullRequest
 from tests.factories import (
     TODO_PATCH,
+    FakeGitHubClient,
     FakeProvider,
     create_analysis_run,
     create_changed_file,
@@ -8,6 +11,17 @@ from tests.factories import (
     create_synced_pull_request,
     no_ai_provider,
 )
+
+HEAD_SHA = "a" * 40
+
+
+def _live_pull_request(sha=HEAD_SHA):
+    return GitHubPullRequest(
+        number=1, title="Add feature", body=None, state="open",
+        html_url="https://github.com/acme/widgets/pull/1", user="octocat", sha=sha,
+        source_branch="feature", target_branch="main",
+        changed_files=1, additions=3, deletions=0,
+    )
 
 
 # --- POST /pulls/{pull_request_id}/analysis ----------------------------------
@@ -200,3 +214,66 @@ def test_list_pull_findings_endpoint_404_for_missing_pull_request(client):
     response = client.get("/api/v1/pulls/999999/findings")
 
     assert response.status_code == 404
+
+
+# --- POST /analysis/{analysis_id}/publish ------------------------------------
+
+
+def test_publish_analysis_endpoint_returns_published_review(client, db_session, monkeypatch):
+    no_ai_provider(monkeypatch)
+    pull_request = create_synced_pull_request(db_session, head_sha=HEAD_SHA)
+    create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
+    created = client.post(f"/api/v1/pulls/{pull_request.id}/analysis").json()
+
+    fake_client = FakeGitHubClient(live_pull_request=_live_pull_request())
+    monkeypatch.setattr("app.services.github_review_service.GitHubClient", lambda: fake_client)
+
+    response = client.post(f"/api/v1/analysis/{created['id']}/publish")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["analysis_id"] == created["id"]
+    assert data["status"] == "published"
+    assert data["github_review_id"] == 555
+    assert data["comments_published"] == 1
+    assert len(fake_client.create_review_calls) == 1
+
+
+def test_publish_analysis_endpoint_404_for_missing_analysis(client):
+    response = client.post("/api/v1/analysis/999999/publish")
+
+    assert response.status_code == 404
+
+
+def test_publish_analysis_endpoint_409_for_incomplete_run(client, db_session):
+    pull_request = create_synced_pull_request(db_session, head_sha=HEAD_SHA)
+    analysis_run = create_analysis_run(db_session, pull_request, status="running")
+
+    response = client.post(f"/api/v1/analysis/{analysis_run.id}/publish")
+
+    assert response.status_code == 409
+
+
+def test_publish_analysis_endpoint_409_for_already_published(client, db_session):
+    pull_request = create_synced_pull_request(db_session, head_sha=HEAD_SHA)
+    analysis_run = create_analysis_run(
+        db_session, pull_request, status="completed", analyzed_head_sha=HEAD_SHA,
+        github_review_status="published",
+    )
+
+    response = client.post(f"/api/v1/analysis/{analysis_run.id}/publish")
+
+    assert response.status_code == 409
+
+
+def test_publish_analysis_endpoint_403_for_github_auth_failure(client, db_session, monkeypatch):
+    pull_request = create_synced_pull_request(db_session, head_sha=HEAD_SHA)
+    analysis_run = create_analysis_run(
+        db_session, pull_request, status="completed", analyzed_head_sha=HEAD_SHA,
+    )
+    fake_client = FakeGitHubClient(get_error=ClientUnauthorizedError("access denied"))
+    monkeypatch.setattr("app.services.github_review_service.GitHubClient", lambda: fake_client)
+
+    response = client.post(f"/api/v1/analysis/{analysis_run.id}/publish")
+
+    assert response.status_code == 403

@@ -43,6 +43,34 @@ class FakeProvider:
         return self._raw
 
 
+class FakeGitHubClient:
+    """A local, in-memory GitHubClient stand-in. Never makes network calls."""
+
+    def __init__(self, *, live_pull_request=None, get_error=None, review_result=None, review_error=None):
+        self._live_pull_request = live_pull_request
+        self._get_error = get_error
+        self._review_result = review_result
+        self._review_error = review_error
+        self.create_review_calls = []
+        self.closed = False
+
+    def get_pull_request(self, owner, name, number):
+        if self._get_error is not None:
+            raise self._get_error
+        return self._live_pull_request
+
+    def create_review(self, owner, name, number, commit_id, body, comments):
+        self.create_review_calls.append(
+            {"owner": owner, "name": name, "number": number, "commit_id": commit_id, "body": body, "comments": comments}
+        )
+        if self._review_error is not None:
+            raise self._review_error
+        return self._review_result or {"id": 555}
+
+    def close(self):
+        self.closed = True
+
+
 def create_repository(db, *, github_id=111, owner="acme", name="widgets", default_branch="main", language="python", **overrides):
     repository = Repository(
         github_id=github_id,
