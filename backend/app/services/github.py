@@ -57,6 +57,7 @@ def import_github_pull_request(db: Session, owner: str, name: str, number: int):
         source_branch=github_pr.source_branch,
         target_branch=github_pr.target_branch,
         state=github_pr.state,
+        head_sha=github_pr.sha,
         changed_files=github_pr.changed_files,
         additions=github_pr.additions,
         deletions=github_pr.deletions,

@@ -154,7 +154,7 @@ class GitHubClient:
         try:
             return GitHubPullRequest(
                 number=data["number"], title=data["title"], body=data.get("body"), state=data["state"],
-                html_url=data["html_url"], user=data["user"]["login"],
+                html_url=data["html_url"], user=data["user"]["login"], sha=data["head"]["sha"],
                 source_branch=data["head"]["ref"], target_branch=data["base"]["ref"],
                 changed_files=data.get("changed_files", 0), additions=data.get("additions", 0),
                 deletions=data.get("deletions", 0), created_at=data.get("created_at"), updated_at=data.get("updated_at"),

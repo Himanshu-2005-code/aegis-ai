@@ -58,6 +58,7 @@ def create_pull_request(db: Session, repository_id: int, payload: PullRequestCre
         target_branch=payload.target_branch,
         state=payload.state,
         github_url=payload.github_url,
+        head_sha=payload.head_sha,
         github_created_at=payload.github_created_at,
         github_updated_at=payload.github_updated_at,
         changed_files=payload.changed_files,
