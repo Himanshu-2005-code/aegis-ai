@@ -1,7 +1,17 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
 
-type StatusTone = 'healthy' | 'attention' | 'paused' | 'queued' | 'running' | 'completed' | 'failed';
+type StatusTone =
+  | 'healthy'
+  | 'attention'
+  | 'paused'
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'not_published'
+  | 'publishing'
+  | 'published';
 
 type StatusIndicatorProps = {
   status: StatusTone;
@@ -17,6 +27,9 @@ const statusMap: Record<StatusTone, { dot: string; text: string }> = {
   running: { dot: 'bg-cyan-400', text: 'text-cyan-200' },
   completed: { dot: 'bg-emerald-400', text: 'text-emerald-200' },
   failed: { dot: 'bg-rose-400', text: 'text-rose-200' },
+  not_published: { dot: 'bg-zinc-400', text: 'text-zinc-200' },
+  publishing: { dot: 'bg-cyan-400', text: 'text-cyan-200' },
+  published: { dot: 'bg-emerald-400', text: 'text-emerald-200' },
 };
 
 export default function StatusIndicator({ status, label, className }: StatusIndicatorProps) {
