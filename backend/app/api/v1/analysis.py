@@ -3,15 +3,26 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.schemas.analysis_run import AnalysisContext, AnalysisRunResponse
+from app.schemas.github_review import GitHubReviewPublishResponse
 from app.services.analysis_preparation_service import get_analysis_context
 from app.services.analysis_service import create_analysis_run, get_analysis_run_or_raise, list_analysis_runs_for_pull_request
 from app.services.errors import (
     AnalysisNotFoundError,
     AnalysisPreparationError,
+    AnalysisRunNotCompletedError,
     DatabaseOperationError,
     DuplicateActiveAnalysisRunError,
+    GitHubMalformedResponseError,
+    GitHubNotFoundError,
+    GitHubRateLimitError,
+    GitHubReviewAlreadyPublishedError,
+    GitHubSyncError,
+    GitHubUnauthorizedError,
+    GitHubValidationError,
+    PullRequestChangedSinceAnalysisError,
     PullRequestNotFoundError,
 )
+from app.services.github_review_service import publish_analysis_review
 
 router = APIRouter(tags=["analysis"])
 
@@ -70,3 +81,32 @@ def get_analysis_context_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except AnalysisPreparationError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.post("/analysis/{analysis_id}/publish", response_model=GitHubReviewPublishResponse)
+def publish_analysis_review_endpoint(
+    analysis_id: int,
+    db: Session = Depends(get_db),
+) -> GitHubReviewPublishResponse:
+    try:
+        return publish_analysis_review(db, analysis_id)
+    except AnalysisNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except PullRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except GitHubNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AnalysisRunNotCompletedError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except GitHubReviewAlreadyPublishedError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except PullRequestChangedSinceAnalysisError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except AnalysisPreparationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except GitHubUnauthorizedError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except GitHubRateLimitError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+    except (GitHubMalformedResponseError, GitHubValidationError, GitHubSyncError) as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
