@@ -117,7 +117,21 @@ export type ApiAnalysisRun = {
   completed_at: string | null;
   error_message: string | null;
   summary: ApiAnalysisSummary | null;
+  analyzed_head_sha: string | null;
+  github_review_status: string;
+  github_review_id: number | null;
+  github_review_published_at: string | null;
+  github_review_error: string | null;
   created_at: string;
+};
+
+export type ApiGitHubReviewPublish = {
+  analysis_id: number;
+  status: string;
+  github_review_id: number | null;
+  published_at: string | null;
+  comments_published: number;
+  findings_skipped: number;
 };
 
 export type ApiAnalysisContext = {

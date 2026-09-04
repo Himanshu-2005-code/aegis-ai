@@ -33,6 +33,16 @@ export function normalizeAnalysisStatus(status: string | null | undefined): Anal
   return 'queued';
 }
 
+export type GitHubReviewStatus = 'not_published' | 'publishing' | 'published' | 'failed';
+
+export function normalizeGithubReviewStatus(status: string | null | undefined): GitHubReviewStatus {
+  const value = (status ?? 'not_published').toLowerCase();
+  if (value === 'published') return 'published';
+  if (value === 'publishing') return 'publishing';
+  if (value === 'failed') return 'failed';
+  return 'not_published';
+}
+
 export function normalizeSeverity(severity: string | null | undefined): Severity {
   const value = (severity ?? 'info').toLowerCase();
   if (value === 'critical') return 'critical';
