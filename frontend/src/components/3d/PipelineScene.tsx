@@ -2,7 +2,7 @@
 
 import React, { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 
 // The 7 real Aegis pipeline stages - same list PipelineVisualization (the
@@ -100,6 +100,14 @@ export default function PipelineScene() {
         <ambientLight intensity={0.6} />
         <pointLight position={[5, 5, 5]} intensity={1.2} />
         <PipelineGroup />
+        <OrbitControls
+          enablePan={false}
+          enableZoom={false}
+          autoRotate
+          autoRotateSpeed={0.6}
+          maxPolarAngle={Math.PI / 2 + 0.3}
+          minPolarAngle={Math.PI / 2 - 0.3}
+        />
       </Canvas>
     </div>
   );
