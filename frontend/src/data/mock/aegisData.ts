@@ -158,6 +158,7 @@ export const mockFindings: Finding[] = [
     line: 219,
     agent: 'Security Agent',
     confidence: 0.86,
+    status: 'open',
   },
   {
     id: 'f-2',
@@ -170,6 +171,7 @@ export const mockFindings: Finding[] = [
     line: 143,
     agent: 'Bug Detection Agent',
     confidence: 0.79,
+    status: 'open',
   },
   {
     id: 'f-3',
@@ -182,6 +184,7 @@ export const mockFindings: Finding[] = [
     line: 88,
     agent: 'Architecture Agent',
     confidence: 0.82,
+    status: 'open',
   },
   {
     id: 'f-4',
@@ -194,6 +197,7 @@ export const mockFindings: Finding[] = [
     line: 172,
     agent: 'Performance Agent',
     confidence: 0.77,
+    status: 'open',
   },
   {
     id: 'f-5',
@@ -206,6 +210,7 @@ export const mockFindings: Finding[] = [
     line: 67,
     agent: 'Bug Detection Agent',
     confidence: 0.93,
+    status: 'open',
   },
 ];
 
