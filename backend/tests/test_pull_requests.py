@@ -1,8 +1,26 @@
-from fastapi.testclient import TestClient
+from app.integrations.github.schemas import GitHubPullRequest, GitHubRepository
+from app.services import github as github_service
+from tests.factories import FakeGitHubClient
 
-from app.main import app
 
-client = TestClient(app)
+def _github_repository(**overrides):
+    defaults = dict(
+        id=1362490, name="requests", full_name="psf/requests", owner="psf",
+        html_url="https://github.com/psf/requests", default_branch="main", language="Python",
+    )
+    defaults.update(overrides)
+    return GitHubRepository(**defaults)
+
+
+def _github_pull_request(**overrides):
+    defaults = dict(
+        number=1, title="Test PR", body=None, state="open",
+        html_url="https://github.com/psf/requests/pull/1", user="octocat", sha="a" * 40,
+        source_branch="feature", target_branch="main",
+        changed_files=1, additions=3, deletions=0, created_at=None, updated_at=None,
+    )
+    defaults.update(overrides)
+    return GitHubPullRequest(**defaults)
 
 
 def test_create_pull_request(client):
@@ -13,7 +31,9 @@ def test_create_pull_request(client):
             "github_id": 123456789,
             "owner": "test-owner",
             "name": "test-repo-pr",
+            "full_name": "test-owner/test-repo-pr",
             "url": "https://github.com/test-owner/test-repo-pr",
+            "default_branch": "main",
         },
     )
 
@@ -24,10 +44,11 @@ def test_create_pull_request(client):
         "repository_id": repo["id"],
         "number": 1,
         "title": "Test PR",
-        "body": "Test PR body",
+        "description": "Test PR body",
         "state": "open",
-        "html_url": "https://github.com/test-owner/test-repo-pr/pull/1",
-        "user": "tester",
+        "author": "tester",
+        "source_branch": "feature",
+        "target_branch": "main",
     }
 
     response = client.post(f"/api/v1/repositories/{repo['id']}/pulls", json=pr_payload)
@@ -42,15 +63,11 @@ def test_create_pull_request(client):
     assert "created_at" in data
 
 
-def test_import_github_pull_request(client):
-    # Import a real PR from GitHub (public). Using psf/requests PR #1 which should exist.
+def test_import_github_pull_request(client, monkeypatch):
+    fake_client = FakeGitHubClient(repository=_github_repository(), live_pull_request=_github_pull_request())
+    monkeypatch.setattr(github_service, "GitHubClient", lambda: fake_client)
+
     response = client.post("/api/v1/github/repositories/psf/requests/pulls/1/import")
-
-    # Some public repos may not have PR #1; make the test resilient.
-    if response.status_code == 404:
-        import pytest
-
-        pytest.skip("GitHub pull request not found for test; skipping external import test")
 
     assert response.status_code == 201
 
