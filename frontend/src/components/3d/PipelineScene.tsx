@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { Canvas } from '@react-three/fiber';
+import React, { useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 
 // The 7 real Aegis pipeline stages - same list PipelineVisualization (the
@@ -23,12 +24,35 @@ function nodePosition(index: number, count: number): [number, number, number] {
   return [index * SPACING - ((count - 1) * SPACING) / 2, 0, 0];
 }
 
-function PipelineNode({ position, color }: { position: [number, number, number]; color: string }) {
+function PipelineNode({
+  position,
+  color,
+  label,
+  phase,
+}: {
+  position: [number, number, number];
+  color: string;
+  label: string;
+  phase: number;
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (meshRef.current) {
+      meshRef.current.scale.setScalar(1 + Math.sin(state.clock.elapsedTime * 2 + phase) * 0.08);
+    }
+  });
+
   return (
-    <mesh position={position}>
-      <sphereGeometry args={[0.28, 32, 32]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} roughness={0.3} />
-    </mesh>
+    <group position={position}>
+      <mesh ref={meshRef}>
+        <sphereGeometry args={[0.28, 32, 32]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} roughness={0.3} />
+      </mesh>
+      <Html center distanceFactor={8} position={[0, -0.55, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="w-24 text-center text-[9px] font-medium leading-tight text-white/80">{label}</div>
+      </Html>
+    </group>
   );
 }
 
@@ -61,6 +85,8 @@ function PipelineGroup() {
           key={label}
           position={nodePosition(index, PIPELINE_STAGES.length)}
           color={NODE_COLORS[index % NODE_COLORS.length]}
+          label={label}
+          phase={index}
         />
       ))}
     </group>
