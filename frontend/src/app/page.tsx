@@ -46,8 +46,11 @@ export default function Home() {
             <p className="inline-flex rounded-full border border-white/15 bg-white/[0.03] px-3 py-1 text-xs uppercase tracking-[0.12em] text-[var(--aegis-muted)]">
               AI-powered distributed code review
             </p>
-            <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">
-              Premium developer intelligence for modern pull-request workflows.
+            <h1 className="text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+              Premium developer intelligence for{' '}
+              <span className="bg-gradient-to-r from-[var(--aegis-accent)] to-[var(--aegis-accent-2)] bg-clip-text text-transparent">
+                modern pull-request workflows.
+              </span>
             </h1>
             <p className="max-w-2xl text-base text-[var(--aegis-muted)] sm:text-lg">
               Aegis connects repositories, ingests pull requests and diffs, runs multi-agent analysis, and surfaces
