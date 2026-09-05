@@ -22,6 +22,10 @@ class AnalysisNotFoundError(NotFoundError):
     pass
 
 
+class FindingNotFoundError(NotFoundError):
+    pass
+
+
 class AnalysisPreparationError(ServiceError):
     pass
 

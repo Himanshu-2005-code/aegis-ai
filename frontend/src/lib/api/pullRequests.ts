@@ -4,6 +4,7 @@ import type {
   ApiAnalysisContext,
   ApiAnalysisRun,
   ApiFinding,
+  ApiFindingUpdate,
   ApiGitHubReviewPublish,
   ApiPullRequest,
   ApiPullRequestCreate,
@@ -60,5 +61,13 @@ export async function getPullRequestDiff(pullRequestId: number): Promise<ApiPull
 
 export async function publishAnalysisReview(analysisId: number): Promise<ApiGitHubReviewPublish> {
   const response = await client.post<ApiGitHubReviewPublish>(`/analysis/${analysisId}/publish`);
+  return response.data;
+}
+
+export async function updateFindingStatus(
+  findingId: number,
+  payload: ApiFindingUpdate,
+): Promise<ApiFinding> {
+  const response = await client.patch<ApiFinding>(`/findings/${findingId}`, payload);
   return response.data;
 }

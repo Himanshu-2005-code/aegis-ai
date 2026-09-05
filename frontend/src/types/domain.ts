@@ -44,6 +44,8 @@ export type PullRequestSummary = {
   };
 };
 
+export type FindingStatus = 'open' | 'resolved' | 'dismissed';
+
 export type Finding = {
   id: string;
   prId: number;
@@ -56,7 +58,7 @@ export type Finding = {
   ruleId?: string;
   agent: string;
   confidence: number;
-  status?: 'open' | 'triaged' | 'fixed' | 'dismissed';
+  status: FindingStatus;
 };
 
 export type DiffLine = {

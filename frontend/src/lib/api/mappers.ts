@@ -2,6 +2,7 @@ import type {
   AnalysisStage,
   AnalysisStatus,
   Finding,
+  FindingStatus,
   PullRequestState,
   PullRequestSummary,
   RepositorySummary,
@@ -41,6 +42,13 @@ export function normalizeGithubReviewStatus(status: string | null | undefined): 
   if (value === 'publishing') return 'publishing';
   if (value === 'failed') return 'failed';
   return 'not_published';
+}
+
+export function normalizeFindingStatus(status: string | null | undefined): FindingStatus {
+  const value = (status ?? 'open').toLowerCase();
+  if (value === 'resolved') return 'resolved';
+  if (value === 'dismissed') return 'dismissed';
+  return 'open';
 }
 
 export function normalizeSeverity(severity: string | null | undefined): Severity {
@@ -113,7 +121,7 @@ export function toFinding(prId: number, finding: ApiFinding): Finding {
     ruleId: finding.rule_id || undefined,
     agent: finding.rule_id?.startsWith('AI_') ? 'AI Reviewer' : 'Deterministic Rule Engine',
     confidence: finding.confidence ?? 0,
-    status: 'open',
+    status: normalizeFindingStatus(finding.status),
   };
 }
 

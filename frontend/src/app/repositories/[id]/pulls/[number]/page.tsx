@@ -25,7 +25,7 @@ import {
   listMockFindingsByPullRequest,
 } from '../../../../../lib/data/mockAegisService';
 import type { AnalysisRun } from '../../../../../lib/api/types';
-import type { DiffFile, Finding, PullRequestSummary } from '../../../../../types/domain';
+import type { DiffFile, Finding, FindingStatus, PullRequestSummary } from '../../../../../types/domain';
 
 type PullRequestDetailPageProps = {
   params: {
@@ -160,6 +160,12 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
     } catch {
       // Keep the prior state visible; PublishReviewButton already surfaced the failure.
     }
+  }
+
+  function handleFindingStatusChange(findingId: string, status: FindingStatus) {
+    setFindings((current) =>
+      current.map((finding) => (finding.id === findingId ? { ...finding, status } : finding))
+    );
   }
 
   const currentAnalysisStages = analysisRun ? toAnalysisStageData(analysisRun) : listMockAnalysisStages();
@@ -360,7 +366,9 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
         ) : null}
 
         {activeTab === 'files' ? <DiffViewer files={diffFiles} /> : null}
-        {activeTab === 'findings' ? <FindingsList findings={findings} /> : null}
+        {activeTab === 'findings' ? (
+          <FindingsList findings={findings} onStatusChange={handleFindingStatusChange} />
+        ) : null}
       </div>
     </Shell>
   );

@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.integrations.github.client import (
@@ -15,6 +16,7 @@ from app.models.pull_request import PullRequest
 from app.models.repository import Repository
 from app.schemas.repository import RepositorySyncResponse
 from app.services.errors import (
+    DatabaseOperationError,
     GitHubMalformedResponseError,
     GitHubNotFoundError,
     GitHubRateLimitError,
@@ -60,6 +62,9 @@ def synchronize_repository(db: Session, repository_id: int) -> RepositorySyncRes
                 _upsert_changed_file(db, pull_request, github_file)
                 files_synced += 1
         db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise DatabaseOperationError("Unable to persist repository synchronization") from exc
     except Exception:
         db.rollback()
         raise
