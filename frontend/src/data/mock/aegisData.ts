@@ -88,6 +88,7 @@ export const mockPullRequests: PullRequestSummary[] = [
     createdAt: '2026-08-16T07:12:00.000Z',
     updatedAt: '2026-08-16T10:40:00.000Z',
     analysisStatus: 'running',
+    githubUrl: null,
     findings: { critical: 0, high: 1, medium: 2, low: 3 },
   },
   {
@@ -106,6 +107,7 @@ export const mockPullRequests: PullRequestSummary[] = [
     createdAt: '2026-08-15T16:20:00.000Z',
     updatedAt: '2026-08-16T12:20:00.000Z',
     analysisStatus: 'queued',
+    githubUrl: null,
     findings: { critical: 0, high: 2, medium: 6, low: 4 },
   },
   {
@@ -124,6 +126,7 @@ export const mockPullRequests: PullRequestSummary[] = [
     createdAt: '2026-08-14T11:05:00.000Z',
     updatedAt: '2026-08-16T08:05:00.000Z',
     analysisStatus: 'completed',
+    githubUrl: null,
     findings: { critical: 0, high: 0, medium: 1, low: 5 },
   },
   {
@@ -142,6 +145,7 @@ export const mockPullRequests: PullRequestSummary[] = [
     createdAt: '2026-08-12T09:14:00.000Z',
     updatedAt: '2026-08-12T14:35:00.000Z',
     analysisStatus: 'failed',
+    githubUrl: null,
     findings: { critical: 1, high: 0, medium: 0, low: 1 },
   },
 ];

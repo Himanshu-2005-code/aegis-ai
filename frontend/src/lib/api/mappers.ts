@@ -99,6 +99,7 @@ export function toPullRequestSummary(
     createdAt: pullRequest.created_at,
     updatedAt: pullRequest.updated_at,
     analysisStatus,
+    githubUrl: pullRequest.github_url,
     findings: {
       critical: 0,
       high: 0,

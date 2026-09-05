@@ -36,6 +36,7 @@ export type PullRequestSummary = {
   createdAt: string;
   updatedAt: string;
   analysisStatus: AnalysisStatus;
+  githubUrl: string | null;
   findings: {
     critical: number;
     high: number;

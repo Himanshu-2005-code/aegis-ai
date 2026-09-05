@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 
 import Button from '../ui/Button';
 import { Card, CardContent, CardDescription, CardTitle } from '../ui/Card';
+import Dropdown from '../ui/Dropdown';
+import { apiBaseUrl } from '../../lib/api/client';
 
 type ShellProps = {
   children: ReactNode;
@@ -127,7 +129,30 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
                   {subtitle ? <p className="text-xs text-[var(--aegis-muted)]">{subtitle}</p> : null}
                 </div>
               </div>
-              {headerActions ? <div className="flex items-center gap-2">{headerActions}</div> : null}
+              <div className="flex items-center gap-2">
+                {headerActions}
+                <Dropdown
+                  trigger={
+                    <Button variant="secondary" size="sm">
+                      Workspace
+                      <svg
+                        aria-hidden="true"
+                        focusable="false"
+                        viewBox="0 0 24 24"
+                        className="ml-1.5 h-3 w-3"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </Button>
+                  }
+                  items={[
+                    { label: 'API Reference', href: `${apiBaseUrl}/docs`, external: true },
+                    { label: 'Backend Health Check', href: `${apiBaseUrl}/api/v1/health`, external: true },
+                  ]}
+                />
+              </div>
             </div>
           </header>
 

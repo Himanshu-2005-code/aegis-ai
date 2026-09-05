@@ -4,6 +4,7 @@ import React from 'react';
 import type { PullRequestSummary } from '../../types/domain';
 import { Card, CardContent } from '../ui/Card';
 import Badge from '../ui/Badge';
+import Dropdown from '../ui/Dropdown';
 import StatusIndicator from '../ui/StatusIndicator';
 
 type PullRequestListItemProps = {
@@ -38,6 +39,29 @@ export default function PullRequestListItem({ pullRequest }: PullRequestListItem
               {pullRequest.state}
             </Badge>
             <StatusIndicator status={pullRequest.analysisStatus} />
+            <Dropdown
+              align="right"
+              trigger={
+                <span
+                  aria-label="Pull request actions"
+                  className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 text-[var(--aegis-muted)] transition-colors hover:border-white/20 hover:text-[var(--aegis-text)]"
+                >
+                  ⋯
+                </span>
+              }
+              items={[
+                {
+                  label: 'Open Review Workspace',
+                  href: `/repositories/${pullRequest.repositoryId}/pulls/${pullRequest.number}`,
+                },
+                {
+                  label: 'Open in GitHub',
+                  href: pullRequest.githubUrl ?? undefined,
+                  external: true,
+                  disabled: !pullRequest.githubUrl,
+                },
+              ]}
+            />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--aegis-muted)]">
