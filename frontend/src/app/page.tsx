@@ -25,8 +25,8 @@ export default function Home() {
   return (
     <main className="relative min-h-screen overflow-hidden">
       <AmbientBackground />
-      <section className="relative mx-auto max-w-7xl px-6 pb-20 pt-10 sm:px-8 lg:px-10">
-        <header className="mb-12 flex items-center justify-between rounded-[var(--radius-md)] border border-white/10 bg-white/[0.02] px-4 py-3">
+      <section className="relative mx-auto max-w-7xl px-6 pb-28 pt-14 sm:px-8 sm:pt-20 lg:px-10">
+        <header className="mb-16 flex items-center justify-between rounded-[var(--radius-md)] border border-white/10 bg-white/[0.02] px-4 py-3">
           <Link href="/" className="flex items-center gap-2">
             <span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--aegis-accent)] shadow-[0_0_16px_-4px_var(--aegis-glow)]" />
             <span className="text-sm font-semibold tracking-[0.1em]">AEGIS</span>
@@ -41,8 +41,8 @@ export default function Home() {
           </div>
         </header>
 
-        <div className="grid items-start gap-8 lg:grid-cols-2">
-          <div className="space-y-6">
+        <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
+          <div className="space-y-8">
             <p className="inline-flex rounded-full border border-white/15 bg-white/[0.03] px-3 py-1 text-xs uppercase tracking-[0.12em] text-[var(--aegis-muted)]">
               AI-powered distributed code review
             </p>
