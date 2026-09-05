@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import AmbientBackground from '../components/landing/AmbientBackground';
-import PipelineVisualization from '../components/landing/PipelineVisualization';
+import AnalysisPipelineVisual from '../components/landing/AnalysisPipelineVisual';
 import ProductPreview from '../components/landing/ProductPreview';
 import Button from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
@@ -62,7 +62,7 @@ export default function Home() {
                 <Button variant="secondary" size="lg">Browse Repositories</Button>
               </Link>
             </div>
-            <PipelineVisualization />
+            <AnalysisPipelineVisual />
           </div>
           <div className="space-y-6">
             <ProductPreview />

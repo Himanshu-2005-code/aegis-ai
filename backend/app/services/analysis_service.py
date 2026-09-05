@@ -2,8 +2,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.analysis_run import AnalysisRun
+from app.models.finding import Finding
+from app.schemas.analysis_run import AnalysisComparisonResponse
 from app.services.analysis_preparation_service import prepare_analysis_run
-from app.services.errors import AnalysisNotFoundError
+from app.services.errors import (
+    AnalysisNotFoundError,
+    AnalysisRunMismatchError,
+    AnalysisRunNotCompletedError,
+)
 from app.services.pull_request_service import get_pull_request_by_id_or_raise
 
 
@@ -36,3 +42,42 @@ def list_analysis_runs_for_pull_request(db: Session, pull_request_id: int) -> li
 def get_latest_analysis_for_pull_request(db: Session, pull_request_id: int) -> AnalysisRun | None:
     runs = list_analysis_runs_for_pull_request(db, pull_request_id)
     return runs[0] if runs else None
+
+
+def compare_analysis_runs(db: Session, analysis_id: int, baseline_id: int) -> AnalysisComparisonResponse:
+    current_run = get_analysis_run_or_raise(db, analysis_id)
+    baseline_run = get_analysis_run_or_raise(db, baseline_id)
+
+    if current_run.pull_request_id != baseline_run.pull_request_id:
+        raise AnalysisRunMismatchError("The two analysis runs do not belong to the same pull request")
+    if current_run.status != "completed" or baseline_run.status != "completed":
+        raise AnalysisRunNotCompletedError("Both analysis runs must be completed before they can be compared")
+
+    current_findings = _findings_by_identity_key(db, current_run.id)
+    baseline_findings = _findings_by_identity_key(db, baseline_run.id)
+
+    new_keys = current_findings.keys() - baseline_findings.keys()
+    resolved_keys = baseline_findings.keys() - current_findings.keys()
+    persisted_keys = current_findings.keys() & baseline_findings.keys()
+
+    return AnalysisComparisonResponse(
+        baseline_analysis_id=baseline_run.id,
+        current_analysis_id=current_run.id,
+        new_findings=_sorted_by_id([current_findings[key] for key in new_keys]),
+        resolved_findings=_sorted_by_id([baseline_findings[key] for key in resolved_keys]),
+        persisted_findings=_sorted_by_id([current_findings[key] for key in persisted_keys]),
+    )
+
+
+def _findings_by_identity_key(db: Session, analysis_run_id: int) -> dict[tuple, Finding]:
+    """Key findings by (rule_id, file_path, line_number) - the same identity
+    used for intra-run deduplication elsewhere - so the same underlying
+    issue can be recognized as "the same finding" across two different
+    analysis runs, even though each run persists its own Finding rows.
+    """
+    findings = db.scalars(select(Finding).where(Finding.analysis_run_id == analysis_run_id)).all()
+    return {(finding.rule_id, finding.file_path, finding.line_number): finding for finding in findings}
+
+
+def _sorted_by_id(findings: list[Finding]) -> list[Finding]:
+    return sorted(findings, key=lambda finding: finding.id)

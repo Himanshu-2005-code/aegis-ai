@@ -198,6 +198,14 @@ export type ApiFinding = {
   created_at: string;
 };
 
+export type ApiAnalysisComparison = {
+  baseline_analysis_id: number;
+  current_analysis_id: number;
+  new_findings: ApiFinding[];
+  resolved_findings: ApiFinding[];
+  persisted_findings: ApiFinding[];
+};
+
 export type Repository = ApiRepository;
 export type PullRequest = ApiPullRequest;
 export type AnalysisRun = ApiAnalysisRun;

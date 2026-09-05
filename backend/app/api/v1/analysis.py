@@ -2,13 +2,19 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.analysis_run import AnalysisContext, AnalysisRunResponse
+from app.schemas.analysis_run import AnalysisComparisonResponse, AnalysisContext, AnalysisRunResponse
 from app.schemas.github_review import GitHubReviewPublishResponse
 from app.services.analysis_preparation_service import get_analysis_context
-from app.services.analysis_service import create_analysis_run, get_analysis_run_or_raise, list_analysis_runs_for_pull_request
+from app.services.analysis_service import (
+    compare_analysis_runs,
+    create_analysis_run,
+    get_analysis_run_or_raise,
+    list_analysis_runs_for_pull_request,
+)
 from app.services.errors import (
     AnalysisNotFoundError,
     AnalysisPreparationError,
+    AnalysisRunMismatchError,
     AnalysisRunNotCompletedError,
     DatabaseOperationError,
     DuplicateActiveAnalysisRunError,
@@ -80,6 +86,22 @@ def get_analysis_context_endpoint(
     except AnalysisNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except AnalysisPreparationError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.get("/analysis/{analysis_id}/compare/{baseline_id}", response_model=AnalysisComparisonResponse)
+def compare_analysis_runs_endpoint(
+    analysis_id: int,
+    baseline_id: int,
+    db: Session = Depends(get_db),
+) -> AnalysisComparisonResponse:
+    try:
+        return compare_analysis_runs(db, analysis_id, baseline_id)
+    except AnalysisNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AnalysisRunMismatchError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except AnalysisRunNotCompletedError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 

@@ -1,6 +1,7 @@
 import client from './client';
 
 import type {
+  ApiAnalysisComparison,
   ApiAnalysisContext,
   ApiAnalysisRun,
   ApiFinding,
@@ -61,6 +62,14 @@ export async function getPullRequestDiff(pullRequestId: number): Promise<ApiPull
 
 export async function publishAnalysisReview(analysisId: number): Promise<ApiGitHubReviewPublish> {
   const response = await client.post<ApiGitHubReviewPublish>(`/analysis/${analysisId}/publish`);
+  return response.data;
+}
+
+export async function compareAnalysisRuns(
+  analysisId: number,
+  baselineId: number,
+): Promise<ApiAnalysisComparison> {
+  const response = await client.get<ApiAnalysisComparison>(`/analysis/${analysisId}/compare/${baselineId}`);
   return response.data;
 }
 

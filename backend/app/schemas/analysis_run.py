@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.finding import FindingResponse
+
 
 class AnalysisRunCreate(BaseModel):
     status: str = "queued"
@@ -38,6 +40,14 @@ class AnalysisRunResponse(BaseModel):
     github_review_published_at: datetime | None
     github_review_error: str | None
     created_at: datetime
+
+
+class AnalysisComparisonResponse(BaseModel):
+    baseline_analysis_id: int
+    current_analysis_id: int
+    new_findings: list[FindingResponse]
+    resolved_findings: list[FindingResponse]
+    persisted_findings: list[FindingResponse]
 
 
 class AnalysisContextRepository(BaseModel):
