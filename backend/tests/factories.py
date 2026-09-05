@@ -46,13 +46,47 @@ class FakeProvider:
 class FakeGitHubClient:
     """A local, in-memory GitHubClient stand-in. Never makes network calls."""
 
-    def __init__(self, *, live_pull_request=None, get_error=None, review_result=None, review_error=None):
+    def __init__(
+        self,
+        *,
+        repository=None,
+        repository_error=None,
+        pull_requests=None,
+        pull_requests_error=None,
+        files_by_number=None,
+        files_error=None,
+        live_pull_request=None,
+        get_error=None,
+        review_result=None,
+        review_error=None,
+    ):
+        self._repository = repository
+        self._repository_error = repository_error
+        self._pull_requests = pull_requests or []
+        self._pull_requests_error = pull_requests_error
+        self._files_by_number = files_by_number or {}
+        self._files_error = files_error
         self._live_pull_request = live_pull_request
         self._get_error = get_error
         self._review_result = review_result
         self._review_error = review_error
         self.create_review_calls = []
         self.closed = False
+
+    def get_repository(self, owner, name):
+        if self._repository_error is not None:
+            raise self._repository_error
+        return self._repository
+
+    def get_pull_requests(self, owner, name):
+        if self._pull_requests_error is not None:
+            raise self._pull_requests_error
+        return self._pull_requests
+
+    def get_pull_request_files(self, owner, name, number):
+        if self._files_error is not None:
+            raise self._files_error
+        return self._files_by_number.get(number, [])
 
     def get_pull_request(self, owner, name, number):
         if self._get_error is not None:
