@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 
-import type { Finding, Severity } from '../../types/domain';
+import type { Finding, FindingStatus, Severity } from '../../types/domain';
+import { updateFindingStatus } from '../../lib/api/pullRequests';
 import Badge from '../ui/Badge';
+import Button from '../ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 
 const severityOrder: Array<'all' | Severity> = ['all', 'critical', 'high', 'medium', 'low', 'info'];
@@ -14,13 +16,37 @@ const severityTone: Record<Severity, 'danger' | 'warning' | 'info'> = {
   info: 'info',
 };
 
-type FindingsListProps = {
-  findings: Finding[];
+const statusTone: Record<FindingStatus, 'default' | 'success' | 'warning'> = {
+  open: 'default',
+  resolved: 'success',
+  dismissed: 'warning',
 };
 
-export default function FindingsList({ findings }: FindingsListProps) {
+type FindingsListProps = {
+  findings: Finding[];
+  onStatusChange?: (findingId: string, status: FindingStatus) => void;
+};
+
+export default function FindingsList({ findings, onStatusChange }: FindingsListProps) {
   const [severityFilter, setSeverityFilter] = useState<'all' | Severity>('all');
   const [fileFilter, setFileFilter] = useState<string>('all');
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [errorId, setErrorId] = useState<string | null>(null);
+
+  async function handleStatusChange(findingId: string, status: FindingStatus) {
+    setUpdatingId(findingId);
+    setErrorId(null);
+    try {
+      await updateFindingStatus(Number(findingId), { status });
+      onStatusChange?.(findingId, status);
+    } catch {
+      // No fake success: a failed update must surface as a real error, not
+      // an optimistic status change that silently didn't happen.
+      setErrorId(findingId);
+    } finally {
+      setUpdatingId(null);
+    }
+  }
 
   const uniqueFiles = useMemo(
     () => Array.from(new Set(findings.map((finding) => finding.file))).sort(),
@@ -101,14 +127,54 @@ export default function FindingsList({ findings }: FindingsListProps) {
                     {finding.file}{finding.line !== null ? `:${finding.line}` : ''} · {finding.ruleId ?? finding.category} · {finding.agent}
                   </p>
                 </div>
-                <Badge tone={severityTone[finding.severity]}>{finding.severity}</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge tone={severityTone[finding.severity]}>{finding.severity}</Badge>
+                  <Badge tone={statusTone[finding.status]}>{finding.status}</Badge>
+                </div>
               </div>
               <p className="text-sm text-[var(--aegis-muted)]">{finding.description}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-[var(--aegis-muted)]">
-                <span>{finding.ruleId ?? finding.category}</span>
-                <span>Confidence {(finding.confidence * 100).toFixed(0)}%</span>
-                <span>Status: {finding.status ?? 'open'}</span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--aegis-muted)]">
+                  <span>{finding.ruleId ?? finding.category}</span>
+                  <span>Confidence {(finding.confidence * 100).toFixed(0)}%</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {finding.status === 'open' ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={updatingId === finding.id}
+                        onClick={() => handleStatusChange(finding.id, 'resolved')}
+                      >
+                        Resolve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={updatingId === finding.id}
+                        onClick={() => handleStatusChange(finding.id, 'dismissed')}
+                      >
+                        Dismiss
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={updatingId === finding.id}
+                      onClick={() => handleStatusChange(finding.id, 'open')}
+                    >
+                      Reopen
+                    </Button>
+                  )}
+                </div>
               </div>
+              {errorId === finding.id ? (
+                <p className="mt-2 text-right text-[11px] text-rose-300">
+                  Unable to update this finding. Please try again in a moment.
+                </p>
+              ) : null}
             </article>
           ))
         )}
