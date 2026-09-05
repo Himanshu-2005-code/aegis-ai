@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import Shell from '../../components/layout/Shell';
 import PullRequestListItem from '../../components/pull-requests/PullRequestListItem';
@@ -8,12 +8,62 @@ import MetricCard from '../../components/ui/MetricCard';
 import SectionHeader from '../../components/ui/SectionHeader';
 import Tabs from '../../components/ui/Tabs';
 import EmptyState from '../../components/ui/EmptyState';
+import LoadingState from '../../components/ui/LoadingState';
 import { listMockPullRequests } from '../../lib/data/mockAegisService';
+import { listRepositories } from '../../lib/api/repositories';
+import { listPullRequests } from '../../lib/api/pullRequests';
+import { toPullRequestSummary } from '../../lib/api/mappers';
 import type { PullRequestSummary } from '../../types/domain';
 
 export default function PullRequestsPage() {
   const [activeTab, setActiveTab] = useState<'all' | PullRequestSummary['state']>('all');
-  const allPullRequests = listMockPullRequests();
+  const [allPullRequests, setAllPullRequests] = useState<PullRequestSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadPullRequests() {
+      try {
+        const repositories = await listRepositories();
+        const pullRequestResults = await Promise.all(
+          repositories.map(async (repository) => {
+            try {
+              const prs = await listPullRequests(repository.id);
+              return prs.map((pr) => toPullRequestSummary(pr, repository.full_name));
+            } catch {
+              return [];
+            }
+          })
+        );
+
+        if (!isMounted) {
+          return;
+        }
+
+        setAllPullRequests(pullRequestResults.flat());
+        setApiError(null);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setAllPullRequests(listMockPullRequests());
+        setApiError('The backend is unavailable; showing the local demo pull requests.');
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadPullRequests();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const filteredPullRequests = useMemo(() => {
     if (activeTab === 'all') {
@@ -28,6 +78,16 @@ export default function PullRequestsPage() {
     0
   );
 
+  if (loading) {
+    return (
+      <Shell title="Pull Requests" subtitle="Review queue, analysis status, and severity insights">
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+          <LoadingState label="Loading pull requests from the Aegis backend..." />
+        </div>
+      </Shell>
+    );
+  }
+
   return (
     <Shell
       title="Pull Requests"
@@ -38,6 +98,11 @@ export default function PullRequestsPage() {
           title="Pull Request Workspace"
           description="Track pull requests from import to analysis and developer-ready review outputs."
         />
+        {apiError ? (
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-200">
+            {apiError}
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <MetricCard label="Pull Requests" value={filteredPullRequests.length} />
           <MetricCard label="Changed Files" value={totalChangedFiles} />
