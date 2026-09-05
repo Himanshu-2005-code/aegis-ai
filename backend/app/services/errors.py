@@ -96,3 +96,7 @@ class GitHubReviewAlreadyPublishedError(ConflictError):
 
 class PullRequestChangedSinceAnalysisError(ConflictError):
     pass
+
+
+class AnalysisRunMismatchError(ConflictError):
+    pass
