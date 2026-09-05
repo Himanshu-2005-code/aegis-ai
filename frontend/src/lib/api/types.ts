@@ -180,6 +180,10 @@ export type ApiAnalysisContext = {
   };
 };
 
+export type ApiFindingUpdate = {
+  status: 'open' | 'resolved' | 'dismissed';
+};
+
 export type ApiFinding = {
   id: number;
   analysis_run_id: number;
