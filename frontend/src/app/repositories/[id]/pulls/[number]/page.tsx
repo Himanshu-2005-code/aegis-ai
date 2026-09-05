@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 
+import AnalysisComparisonPanel from '../../../../../components/analysis/AnalysisComparisonPanel';
 import AnalysisProgress from '../../../../../components/analysis/AnalysisProgress';
 import DiffViewer from '../../../../../components/diff/DiffViewer';
 import FindingsList from '../../../../../components/findings/FindingsList';
@@ -322,6 +323,14 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
                   )}
                 </CardContent>
               </Card>
+
+              {analysisRun && analysisRun.status === 'completed' ? (
+                <AnalysisComparisonPanel
+                  pullRequestId={pullRequest.id}
+                  currentAnalysisId={analysisRun.id}
+                  history={analysisHistory}
+                />
+              ) : null}
             </div>
 
             <aside className="space-y-6 xl:col-span-4">
