@@ -1,6 +1,13 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
+
+FindingStatus = Literal["open", "resolved", "dismissed"]
+
+
+class FindingUpdate(BaseModel):
+    status: FindingStatus
 
 
 class FindingResponse(BaseModel):
