@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.schemas.repository import RepositoryCreate, RepositoryResponse, RepositorySyncResponse, RepositoryUpdate
 from app.services.errors import (
+    DatabaseOperationError,
     DuplicateRepositoryError,
     GitHubMalformedResponseError,
     GitHubNotFoundError,
@@ -89,3 +90,5 @@ def synchronize_repository_endpoint(
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except GitHubSyncError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    except DatabaseOperationError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
