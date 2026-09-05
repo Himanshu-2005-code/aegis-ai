@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     HOST: str = "127.0.0.1"
     PORT: int = 8000
+    ALLOWED_ORIGINS: str = "http://localhost:3000"
 
     DATABASE_URL: str = ""
     POSTGRES_HOST: str = "localhost"
@@ -32,6 +33,10 @@ class Settings(BaseSettings):
         env_file=".env",
         case_sensitive=True,
     )
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
 
     @property
     def database_url(self) -> str:
