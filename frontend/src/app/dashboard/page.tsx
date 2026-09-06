@@ -3,21 +3,20 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import AgentActivityCard from '../../components/dashboard/AgentActivityCard';
+import AnalysisActivityCard from '../../components/dashboard/AnalysisActivityCard';
 import DashboardMetrics from '../../components/dashboard/DashboardMetrics';
 import QuickActionsCard from '../../components/dashboard/QuickActionsCard';
+import RecentActivityCard from '../../components/dashboard/RecentActivityCard';
 import RecentPullRequestsCard from '../../components/dashboard/RecentPullRequestsCard';
 import RepositorySnapshotCard from '../../components/dashboard/RepositorySnapshotCard';
-import TimelineCard from '../../components/dashboard/TimelineCard';
 import Shell from '../../components/layout/Shell';
 import Button from '../../components/ui/Button';
 import LoadingState from '../../components/ui/LoadingState';
 import SectionHeader from '../../components/ui/SectionHeader';
 import { listMockPullRequests, listMockRepositories } from '../../lib/data/mockAegisService';
-import { listPullRequests } from '../../lib/api/pullRequests';
+import { listAnalysisRunsForPullRequest, listFindingsForPullRequest, listPullRequests } from '../../lib/api/pullRequests';
 import { listRepositories } from '../../lib/api/repositories';
-import { toPullRequestSummary, toRepositorySummary, toFinding } from '../../lib/api/mappers';
-import { listFindingsForPullRequest } from '../../lib/api/pullRequests';
+import { normalizeAnalysisStatus, toPullRequestSummary, toRepositorySummary, toFinding } from '../../lib/api/mappers';
 import type { Finding, PullRequestSummary, RepositorySummary } from '../../types/domain';
 
 export default function DashboardPage() {
@@ -33,17 +32,30 @@ export default function DashboardPage() {
     async function loadDashboardData() {
       try {
         const apiRepositories = await listRepositories();
-        const apiMappedRepositories = apiRepositories.map(toRepositorySummary);
 
         const pullRequestResults = await Promise.all(
           apiRepositories.map(async (repository) => {
             try {
               const prs = await listPullRequests(repository.id);
-              return prs.map((pr) => toPullRequestSummary(pr, repository.full_name));
+              return Promise.all(
+                prs.map(async (pr) => {
+                  const runs = await listAnalysisRunsForPullRequest(pr.id).catch(() => []);
+                  const latestRun = runs[0] ?? null;
+                  return toPullRequestSummary(
+                    pr,
+                    repository.full_name,
+                    latestRun ? normalizeAnalysisStatus(latestRun.status) : 'queued'
+                  );
+                })
+              );
             } catch {
               return [];
             }
           })
+        );
+
+        const apiMappedRepositories = apiRepositories.map((repository, index) =>
+          toRepositorySummary(repository, pullRequestResults[index].length)
         );
 
         const flattenedPullRequests = pullRequestResults.flat();
@@ -124,11 +136,11 @@ export default function DashboardPage() {
         <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="space-y-6 xl:col-span-8">
             <RecentPullRequestsCard pullRequests={pullRequests} />
-            <TimelineCard />
+            <RecentActivityCard repositories={repositories} pullRequests={pullRequests} />
           </div>
           <aside className="space-y-6 xl:col-span-4">
             <RepositorySnapshotCard repositories={repositories} />
-            <AgentActivityCard />
+            <AnalysisActivityCard pullRequests={pullRequests} />
             <QuickActionsCard />
           </aside>
         </section>

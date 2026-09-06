@@ -15,8 +15,8 @@ export type RepositorySummary = {
   pullRequestCount: number;
   latestActivityAt: string;
   defaultBranch: string;
-  stars: number;
-  openIssues: number;
+  stars: number | null;
+  openIssues: number | null;
   url: string;
 };
 
@@ -85,18 +85,3 @@ export type AnalysisStage = {
   detail: string;
 };
 
-export type AgentActivity = {
-  id: string;
-  name: string;
-  status: AnalysisStatus;
-  progress: number;
-  updatedAt: string;
-};
-
-export type TimelineEvent = {
-  id: string;
-  type: 'import' | 'analysis' | 'finding' | 'comment';
-  title: string;
-  detail: string;
-  timestamp: string;
-};

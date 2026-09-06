@@ -37,8 +37,8 @@ export default function RepositoryOverviewPanel({
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard label="Pull Requests" value={repository.pullRequestCount} />
-        <MetricCard label="Open Issues" value={repository.openIssues} />
-        <MetricCard label="Stars" value={repository.stars} />
+        <MetricCard label="Open Issues" value={repository.openIssues ?? '—'} />
+        <MetricCard label="Stars" value={repository.stars ?? '—'} />
       </section>
 
       <Card>

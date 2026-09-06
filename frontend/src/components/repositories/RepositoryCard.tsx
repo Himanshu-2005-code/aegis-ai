@@ -77,7 +77,7 @@ export default function RepositoryCard({ repository }: RepositoryCardProps) {
           </div>
           <div>
             <dt>Open Issues</dt>
-            <dd className="text-[var(--aegis-text)]">{repository.openIssues}</dd>
+            <dd className="text-[var(--aegis-text)]">{repository.openIssues ?? '—'}</dd>
           </div>
         </dl>
         {syncMessage ? (
