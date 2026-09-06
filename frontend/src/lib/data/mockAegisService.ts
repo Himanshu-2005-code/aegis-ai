@@ -1,20 +1,16 @@
 import {
-  mockAgentActivity,
   mockAnalysisStages,
   mockDiffFiles,
   mockFindings,
   mockPullRequests,
   mockRepositories,
-  mockTimelineEvents,
 } from '../../data/mock/aegisData';
 import type {
-  AgentActivity,
   AnalysisStage,
   DiffFile,
   Finding,
   PullRequestSummary,
   RepositorySummary,
-  TimelineEvent,
 } from '../../types/domain';
 
 export function listMockRepositories(): RepositorySummary[] {
@@ -44,14 +40,6 @@ export function listMockFindingsByPullRequest(prId: number): Finding[] {
   return mockFindings.filter((finding) => finding.prId === prId);
 }
 
-export function listMockAgentActivity(): AgentActivity[] {
-  return mockAgentActivity;
-}
-
-export function listMockTimelineEvents(): TimelineEvent[] {
-  return mockTimelineEvents;
-}
-
 export function listMockAnalysisStages(): AnalysisStage[] {
   return mockAnalysisStages;
 }
@@ -64,12 +52,10 @@ export function getRepositoryCounts() {
   const repositories = mockRepositories.length;
   const pullRequests = mockPullRequests.length;
   const findings = mockFindings.length;
-  const activeAgents = mockAgentActivity.filter((agent) => agent.status === 'running').length;
 
   return {
     repositories,
     pullRequests,
     findings,
-    activeAgents,
   };
 }

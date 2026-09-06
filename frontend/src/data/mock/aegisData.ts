@@ -1,11 +1,9 @@
 import type {
-  AgentActivity,
   AnalysisStage,
   DiffFile,
   Finding,
   PullRequestSummary,
   RepositorySummary,
-  TimelineEvent,
 } from '../../types/domain';
 
 export const mockRepositories: RepositorySummary[] = [
@@ -215,68 +213,6 @@ export const mockFindings: Finding[] = [
     agent: 'Bug Detection Agent',
     confidence: 0.93,
     status: 'open',
-  },
-];
-
-export const mockAgentActivity: AgentActivity[] = [
-  {
-    id: 'a-1',
-    name: 'Bug Detection Agent',
-    status: 'running',
-    progress: 68,
-    updatedAt: '2026-08-16T12:42:00.000Z',
-  },
-  {
-    id: 'a-2',
-    name: 'Security Analysis Agent',
-    status: 'running',
-    progress: 52,
-    updatedAt: '2026-08-16T12:41:00.000Z',
-  },
-  {
-    id: 'a-3',
-    name: 'Performance Agent',
-    status: 'queued',
-    progress: 0,
-    updatedAt: '2026-08-16T12:40:00.000Z',
-  },
-  {
-    id: 'a-4',
-    name: 'Architecture Agent',
-    status: 'completed',
-    progress: 100,
-    updatedAt: '2026-08-16T12:39:00.000Z',
-  },
-];
-
-export const mockTimelineEvents: TimelineEvent[] = [
-  {
-    id: 't-1',
-    type: 'import',
-    title: 'Repository imported',
-    detail: 'aegis/analysis-engine linked from GitHub',
-    timestamp: '2026-08-16T08:04:00.000Z',
-  },
-  {
-    id: 't-2',
-    type: 'analysis',
-    title: 'Analysis run started',
-    detail: 'PR #2342 scheduled across four specialized agents',
-    timestamp: '2026-08-16T08:13:00.000Z',
-  },
-  {
-    id: 't-3',
-    type: 'finding',
-    title: 'High-severity finding created',
-    detail: 'Security Agent flagged redirect validation gap',
-    timestamp: '2026-08-16T08:29:00.000Z',
-  },
-  {
-    id: 't-4',
-    type: 'comment',
-    title: 'Review draft assembled',
-    detail: 'Evidence summary prepared for developer review',
-    timestamp: '2026-08-16T08:41:00.000Z',
   },
 ];
 
