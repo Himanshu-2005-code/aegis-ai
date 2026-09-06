@@ -12,14 +12,14 @@ import LoadingState from '../../../components/ui/LoadingState';
 import MetricCard from '../../../components/ui/MetricCard';
 import StatusIndicator from '../../../components/ui/StatusIndicator';
 import { getRepository } from '../../../lib/api/repositories';
-import { listPullRequests } from '../../../lib/api/pullRequests';
-import { toPullRequestSummary, toRepositorySummary } from '../../../lib/api/mappers';
+import { listFindingsForPullRequest, listPullRequests } from '../../../lib/api/pullRequests';
+import { toFinding, toPullRequestSummary, toRepositorySummary } from '../../../lib/api/mappers';
 import {
   getMockRepositoryById,
   listMockFindingsByPullRequest,
   listMockPullRequestsByRepository,
 } from '../../../lib/data/mockAegisService';
-import type { PullRequestSummary, RepositorySummary } from '../../../types/domain';
+import type { Finding, PullRequestSummary, RepositorySummary } from '../../../types/domain';
 
 type RepositoryPageProps = {
   params: {
@@ -31,6 +31,8 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
   const repositoryId = Number(params.id);
   const [repository, setRepository] = useState<RepositorySummary | null>(null);
   const [pullRequests, setPullRequests] = useState<PullRequestSummary[]>([]);
+  const [findings, setFindings] = useState<Finding[]>([]);
+  const [usingMockFindings, setUsingMockFindings] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,12 +49,29 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
           return;
         }
 
-        setRepository(toRepositorySummary(backendRepository));
-        setPullRequests(
-          backendPullRequests.map((pullRequest) =>
-            toPullRequestSummary(pullRequest, backendRepository.full_name || `${backendRepository.owner}/${backendRepository.name}`)
-          )
+        const mappedPullRequests = backendPullRequests.map((pullRequest) =>
+          toPullRequestSummary(pullRequest, backendRepository.full_name || `${backendRepository.owner}/${backendRepository.name}`)
         );
+
+        const findingsResults = await Promise.all(
+          mappedPullRequests.map(async (pullRequest) => {
+            try {
+              const apiFindings = await listFindingsForPullRequest(pullRequest.id);
+              return apiFindings.map((finding) => toFinding(pullRequest.id, finding));
+            } catch {
+              return [];
+            }
+          })
+        );
+
+        if (!isMounted) {
+          return;
+        }
+
+        setRepository(toRepositorySummary(backendRepository));
+        setPullRequests(mappedPullRequests);
+        setFindings(findingsResults.flat());
+        setUsingMockFindings(false);
         setError(null);
       } catch {
         if (!isMounted) {
@@ -63,6 +82,8 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
         setPullRequests(
           fallbackRepository ? listMockPullRequestsByRepository(fallbackRepository.id) : []
         );
+        setFindings([]);
+        setUsingMockFindings(true);
         setError('The repository backend is unavailable; showing cached demo data for this workspace.');
       } finally {
         if (isMounted) {
@@ -78,14 +99,12 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
     };
   }, [repositoryId]);
 
-  const totalFindings = useMemo(
-    () =>
-      pullRequests.reduce((sum, pr) => {
-        const findings = listMockFindingsByPullRequest(pr.id);
-        return sum + findings.length;
-      }, 0),
-    [pullRequests]
-  );
+  const totalFindings = useMemo(() => {
+    if (usingMockFindings) {
+      return pullRequests.reduce((sum, pr) => sum + listMockFindingsByPullRequest(pr.id).length, 0);
+    }
+    return findings.length;
+  }, [findings, pullRequests, usingMockFindings]);
 
   const openPullRequests = pullRequests.filter((pr) => pr.state === 'open').length;
   const latestPullRequest = pullRequests[0] ?? null;
