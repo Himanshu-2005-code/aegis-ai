@@ -1,241 +1,178 @@
-# aegis-ai
-AI-powered distributed code review platform using LLMs, multi-agent architecture, vector search and GitHub integration.
+# Aegis AI
 
-## Frontend
+Aegis AI is an automated code-review platform for GitHub pull requests. It syncs a repository's pull requests and diffs into its own database, runs a two-stage analysis pipeline over each PR (a deterministic rule engine plus an optional, output-validated LLM reviewer), and can publish the results back to GitHub as a real pull-request review — one comment thread per finding, on the exact file and line it applies to.
 
-The Aegis frontend uses Next.js, TypeScript, Tailwind CSS, and centralized design tokens with a dark-first, high-tech AI infrastructure aesthetic.
+It's a full-stack project: a FastAPI + PostgreSQL backend and a Next.js + TypeScript frontend, built with a deliberate emphasis on typed contracts, layered architecture, and treating both GitHub and the LLM provider as untrusted external systems whose output is always validated before it's trusted or persisted.
 
-### Frontend Stack
+## Why
 
-- Next.js
-- TypeScript
-- Tailwind CSS
-- Centralized Aegis design tokens
-- Dark-first, high-tech UI system
+Two things motivated the design:
 
-## Backend
+1. **GitHub review comments are permanent and public.** A tool that posts to a real PR has to be conservative — it should never guess at a file or line that isn't actually part of the diff, never auto-approve or block a PR, and never silently retry in a way that could double-post the same review.
+2. **LLM output should be verified, not trusted.** Language models hallucinate file paths, line numbers, and confidence. Rather than forwarding whatever the model returns, every AI-generated finding is checked against the actual diff before it's persisted: the file must be one that changed, the line must be one that was actually added, the rule ID and severity must come from a fixed whitelist, and confidence must be a real number in `[0, 1]`. Anything that fails validation is silently dropped rather than shown to a developer as if it were real.
 
-The backend is a FastAPI + SQLAlchemy + PostgreSQL service under [backend/](C:/Users/Kalyan Singh/aegis-ai/backend).
+## What it does today
 
-### Backend architecture
+- **GitHub sync** — imports a repository's metadata, pull requests, changed files, and unified diffs from the GitHub API. Synchronization is idempotent (matched by GitHub identity / PR number / filename), so re-running it updates existing rows instead of duplicating them.
+- **Two-stage analysis pipeline**, triggered per pull request:
+  - A **deterministic rule engine** always runs — no API key required. It flags added `TODO`/`FIXME` comments, debug statements (`print`, `console.log`, `pdb.set_trace`, `debugger`), very large single-file additions, and source changes with no corresponding test file changes.
+  - An **LLM reviewer** runs in addition, only if an OpenAI-compatible provider is configured. It's given only the persisted diff (never a wider prompt), asked to return structured JSON, and every returned finding is grounded against the diff (see "Why," above) before being merged with the rule-engine's findings and deduplicated against them. If no provider is configured, or the call fails, the analysis still completes with the deterministic findings and an honest `ai_status` of `skipped` or `unavailable` — never a fabricated result.
+- **GitHub review publishing** — one real PR review per analysis run (`POST /analysis/{id}/publish`), with a native inline comment per finding that has a file and line, and a summary comment for anything else. It always posts with the neutral `COMMENT` event; it never approves or requests changes. Publishing is guarded against re-entrancy with an atomic claim on the run's status, and against staleness — if the PR has new commits since the analysis ran, publishing is refused until the PR is re-analyzed.
+- **Analysis comparison** — diffing two analysis runs on the same PR to show which findings are new, resolved, or persisted between them.
+- **Finding lifecycle** — findings can be marked open, resolved, or dismissed from the UI.
+- **A Next.js workspace** — dashboard, repository list and detail pages, and a PR review workspace with a diff viewer, findings panel, analysis history, and the comparison view above. The landing page includes a WebGL visualization of the pipeline stages (built with react-three-fiber, with a CSS fallback for browsers without WebGL).
 
-- `app/models/`: SQLAlchemy ORM models (`User`, `Repository`, `PullRequest`, `ChangedFile`, `AnalysisRun`, `Finding`)
-- `app/schemas/`: Pydantic request/response schemas
-- `app/services/`: service layer for database operations and domain errors
-- `app/api/v1/`: API routes under `/api/v1`
-- `migrations/`: Alembic migration history
+## What it deliberately does not do (yet)
 
-### Database environment variables
+- It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
+- There's no deployment; it runs locally today.
+- There's no authentication or multi-user system — it's a single-tenant workspace.
+- The frontend has no automated test suite yet (the backend has 119).
+- It does not clone repositories or execute any code from them.
 
-Set these in `backend/.env`:
+## Architecture
 
-- `DATABASE_URL` (preferred full connection string)
-- `POSTGRES_HOST`
-- `POSTGRES_PORT`
-- `POSTGRES_DB`
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
+```mermaid
+flowchart LR
+    subgraph GH_GROUP["GitHub"]
+        GH["GitHub REST API"]
+    end
 
-If `DATABASE_URL` is not set, the backend builds a PostgreSQL DSN from the `POSTGRES_*` values.
+    subgraph BACKEND_GROUP["FastAPI backend"]
+        SYNC["github_sync_service"]
+        RULES["rule_engine<br/>always runs"]
+        AI["ai_review_service<br/>runs if LLM configured"]
+        PUBLISH["github_review_service"]
+        DB[("PostgreSQL")]
+    end
 
-### Current API foundation
+    subgraph LLM_GROUP["LLM provider"]
+        LLM["OpenAI-compatible API"]
+    end
 
-- `GET /api/v1/health`
-- `GET /api/v1/repositories`
-- `GET /api/v1/repositories/{repository_id}`
-- `POST /api/v1/repositories`
-- `GET /api/v1/repositories/{repository_id}/pulls`
-- `GET /api/v1/repositories/{repository_id}/pulls/{number}`
-- `POST /api/v1/repositories/{repository_id}/pulls`
-- `POST /api/v1/repositories/{repository_id}/sync`
-- `GET /api/v1/pulls/{pull_request_id}/diff`
-- `POST /api/v1/pulls/{pull_request_id}/analysis`
-- `GET /api/v1/analysis/{analysis_id}`
-- `GET /api/v1/pulls/{pull_request_id}/findings`
+    GH -- "repo / PRs / diffs" --> SYNC --> DB
+    DB --> RULES --> DB
+    DB --> AI
+    AI -- "prompt" --> LLM
+    LLM -- "findings" --> AI
+    AI -- "validated findings only" --> DB
+    DB --> PUBLISH -- "one review, COMMENT event" --> GH
 
-### GitHub synchronization
+    FRONTEND["Next.js frontend"] <--> BACKEND_GROUP
+```
 
-Set `GITHUB_TOKEN` in `backend/.env` for authenticated GitHub API access (particularly for private repositories and higher rate limits). Public repositories can be synchronized without a token, subject to GitHub's anonymous rate limit.
+The backend is layered end to end: `integrations/` wraps the GitHub HTTP client and never leaks raw GitHub response shapes past it; `services/` holds business logic and raises a typed exception hierarchy (`app/services/errors.py`); `api/v1/` routers map each typed exception to a specific HTTP status; `schemas/` are Pydantic request/response contracts; `models/` are the SQLAlchemy ORM layer, versioned with Alembic. Every test replaces GitHub and the LLM provider with fakes (`tests/factories.py`) — the suite makes zero real network calls.
 
-`POST /api/v1/repositories/{repository_id}/sync` refreshes GitHub repository metadata, all pull requests, and each PR's changed-file metadata and per-file unified patches. Synchronization is idempotent: repositories are matched by GitHub identity, pull requests by repository plus PR number, and changed files by pull request plus filename.
+## Tech stack
 
-Persisted pull request data includes GitHub number, title/body, state, author, branches, GitHub URL, change totals, and timestamps. Persisted changed-file data includes filename, rename/status information, additions/deletions, GitHub file SHA/URLs, and an optional patch. GitHub may omit patches for binary or very large files; those files remain persisted with a null patch.
+| Layer | Stack |
+|---|---|
+| Backend | FastAPI 0.141, SQLAlchemy 2.0, Pydantic 2, Alembic, PostgreSQL, pytest |
+| Frontend | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS |
+| 3D | react-three-fiber / drei / three.js (landing page pipeline visualization, with a CSS fallback) |
+| AI | Any OpenAI-compatible chat-completions endpoint (configurable base URL and model) |
 
-### Intentional scope boundaries
+## Getting started
 
-- Real GitHub repository, pull request, and changed-file synchronization is implemented; it does not clone repositories.
-- Real AI/LLM analysis execution is intentionally not implemented yet.
-- Findings are persisted/served structures; no fake AI generation is returned by these new endpoints.
-## Current Development Status
+### Backend
 
-Aegis currently provides:
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/activate        # .venv/bin/activate on macOS/Linux
+pip install -r requirements.txt
+cp .env.example .env          # fill in DATABASE_URL / POSTGRES_*, GITHUB_TOKEN, LLM_* (all optional except the DB)
+alembic upgrade head
+uvicorn app.main:app --reload
+```
 
-- Persistent repository and pull-request storage
-- GitHub repository synchronization
-- Persistent pull-request changed files and diffs
-- Backend analysis-run preparation
-- Frontend repository and pull-request workspaces
-- Graceful mock fallbacks where backend functionality is not yet available
+The API comes up at `http://127.0.0.1:8000`, with interactive docs at `/docs` while `DEBUG=true`.
 
-Real AI/LLM-based code analysis is not implemented yet.
+### Frontend
 
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
+The app comes up at `http://localhost:3000` and expects the backend at `http://localhost:8000` by default — set `NEXT_PUBLIC_API_URL` (see `frontend/src/lib/api/client.ts`) to point it elsewhere. If the backend is unreachable, most pages fall back to clearly-labeled local demo data rather than failing silently.
 
+### Environment variables (backend)
 
-## Current Data Flow
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Full Postgres DSN (takes precedence over the `POSTGRES_*` fields below) |
+| `POSTGRES_HOST` / `PORT` / `DB` / `USER` / `PASSWORD` | Used to build the DSN if `DATABASE_URL` is unset |
+| `ALLOWED_ORIGINS` | Comma-separated CORS origins (defaults to `http://localhost:3000`) |
+| `GITHUB_TOKEN` | Optional; required for private repos and for publishing reviews, and raises GitHub's anonymous rate limit for public repos |
+| `LLM_PROVIDER` | `openai_compatible` (default) or unset/empty to disable the AI reviewer |
+| `LLM_API_KEY` / `OPENAI_API_KEY` | API key for the LLM provider (either name works) |
+| `LLM_BASE_URL` | Defaults to `https://api.openai.com/v1`; point this at any OpenAI-compatible endpoint |
+| `LLM_MODEL` | Defaults to `gpt-4o-mini` |
+
+## API surface
+
+All routes are under `/api/v1`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Liveness check |
+| GET / POST | `/repositories` | List / create repositories |
+| GET / PUT / DELETE | `/repositories/{id}` | Read, update, or remove a repository |
+| POST | `/repositories/{id}/sync` | Sync metadata, PRs, changed files, and diffs from GitHub |
+| GET / POST | `/repositories/{id}/pulls` | List / create pull requests |
+| GET | `/repositories/{id}/pulls/{number}` | Get one pull request |
+| GET | `/pulls/{id}/diff` | Persisted changed files and unified patches |
+| POST / GET | `/pulls/{id}/analysis` | Start / list analysis runs for a PR |
+| GET | `/analysis/{id}` | Analysis run status and summary |
+| GET | `/analysis/{id}/context` | The exact context an analysis run used (repo, PR, diffs) |
+| GET | `/analysis/{id}/compare/{baseline_id}` | Diff two analysis runs' findings |
+| POST | `/analysis/{id}/publish` | Publish findings as a real GitHub PR review |
+| GET | `/pulls/{id}/findings` | List findings for a PR's latest analysis run |
+| PATCH | `/findings/{id}` | Update a finding's status (open/resolved/dismissed) |
+| GET / POST | `/github/repositories/{owner}/{name}` | Look up / import a repository directly from GitHub |
+| POST | `/github/repositories/{owner}/{name}/pulls/{number}/import` | Import a single PR directly from GitHub |
+
+## Testing
+
+```bash
+cd backend
+pytest          # 119 tests, ~2s, no real network calls
+```
+
+Every backend test that would otherwise hit GitHub or an LLM provider uses a fake client (`tests/factories.py`) instead — the suite is fully deterministic and safe to run without credentials.
+
+```bash
+cd frontend
+npm run type-check   # tsc --noEmit
+npm run build        # production build
+```
+
+The frontend is type-checked and build-verified on every change; it does not yet have an automated test suite (`npm test` isn't wired up) — that's the largest testing gap in the project right now.
+
+## Project structure
 
 ```text
-GitHub Repository
-       ↓
-GitHub API
-       ↓
-Repository + Pull Requests
-       ↓
-Changed Files + Unified Diffs
-       ↓
-PostgreSQL
-       ↓
-Aegis Frontend
-       ↓
-Analysis Preparation
-       ↓
-Future AI Analysis
-## Current API Capabilities
+backend/
+  app/
+    api/v1/          # FastAPI routers — one typed HTTP status per typed exception
+    services/        # business logic, typed exceptions (errors.py), the rule engine and AI reviewer
+    integrations/github/  # GitHub HTTP client, isolated from the rest of the app
+    models/          # SQLAlchemy ORM models
+    schemas/         # Pydantic request/response contracts
+  migrations/        # Alembic revision history
+  tests/             # 119 tests, fakes for GitHub and the LLM provider
 
-The backend currently supports:
+frontend/
+  src/
+    app/             # Next.js App Router pages
+    components/      # dashboard, repositories, pull-requests, findings, analysis, 3d, ui
+    lib/api/         # typed API client, mappers from API shapes to frontend domain types
+    lib/data/        # mock data used only as an explicit fallback when the backend is unreachable
+    types/           # shared frontend domain types
+```
 
-- Health checks
-- Repository creation and retrieval
-- GitHub repository synchronization
-- Pull-request retrieval and creation
-- Persistent pull-request changed files and diffs
-- Analysis-run creation and status retrieval
-- Analysis preparation context retrieval
-- Pull-request findings retrieval
+## License
 
-The API is organized under `/api/v1` and uses typed Pydantic schemas with a service-layer architecture.
-## Analysis Lifecycle
-
-Aegis currently separates analysis preparation from AI analysis.
-
-```text
-Pull Request
-     ↓
-Create Analysis Run
-     ↓
-Queued
-     ↓
-Prepare Repository Context
-     ↓
-Collect PR + Diff + Repository Data
-     ↓
-Prepared
-     ↓
-Future AI/LLM Analysis
-     ↓
-Findings
-## GitHub Synchronization
-
-Repository synchronization imports data from GitHub into Aegis.
-
-The synchronization flow is:
-
-```text
-GitHub Repository
-       ↓
-Repository Metadata
-       ↓
-Pull Requests
-       ↓
-Changed Files
-       ↓
-Unified Diffs
-       ↓
-PostgreSQL
-
-## Development Roadmap
-
-### Completed
-- GitHub repository ingestion and synchronization
-- Persistent pull-request and diff storage
-- Deterministic analysis preparation
-
-### Next
-- Deterministic rule-based code analysis
-
-### Planned
-- AI/LLM-assisted code review
-- Agent-based review workflows
-- GitHub pull-request commenting and automated review
-
-AI/LLM analysis, agents, and GitHub commenting are not implemented yet.
-## Current Product Scope
-
-Aegis currently provides the foundation for an automated code-review platform:
-
-- GitHub repository import
-- Repository metadata synchronization
-- Pull-request synchronization
-- Changed-file and unified-diff persistence
-- Analysis preparation and lifecycle tracking
-- Backend-driven repository and pull-request views
-
-The current analysis pipeline is deterministic and preparation-focused. It does not yet use AI or LLMs to generate code-review findings.
-
-Future milestones will add deterministic rules, AI-assisted review, agent workflows, and GitHub pull-request feedback.
-
-## Development Principles
-
-Aegis is being developed incrementally with a focus on a clean and extensible architecture.
-
-- Keep GitHub integration isolated from application services.
-- Persist important repository, pull-request, diff, and analysis state in PostgreSQL.
-- Keep API contracts strongly typed.
-- Keep frontend API access centralized through reusable client modules.
-- Preserve graceful mock fallbacks during incremental development.
-- Separate deterministic analysis from future AI/LLM capabilities.
-- Avoid introducing AI-generated findings until the underlying analysis pipeline is reliable.
-- Keep changes focused and logically separated into small commits.
-## Current Architecture
-
-Aegis follows a layered architecture:
-
-- **Frontend** — Next.js interface for repositories, pull requests, diffs, findings, and analysis state.
-- **API** — FastAPI routes exposing typed application contracts.
-- **Services** — Application logic for repositories, pull requests, GitHub synchronization, analysis preparation, and findings.
-- **Integrations** — GitHub API client and external-service adapters.
-- **Persistence** — SQLAlchemy models with PostgreSQL and Alembic migrations.
-- **Analysis** — Deterministic preparation and future rule-based analysis, with AI/LLM capabilities planned for later stages.
-
-The layers are kept separate so GitHub ingestion, persistence, deterministic analysis, and future AI capabilities can evolve independently.
-## Aegis Data Flow
-
-The current repository review workflow follows this path:
-
-GitHub Repository
-→ Repository Synchronization
-→ Pull Requests
-→ Changed Files and Diffs
-→ PostgreSQL
-→ Analysis Preparation
-→ Frontend Review Workspace
-
-Repository and pull-request metadata are synchronized from GitHub and persisted locally. Changed files and available unified patches are stored for later analysis.
-
-The analysis preparation stage currently builds structured context from persisted repository, pull-request, and diff data. Actual AI/LLM reasoning is intentionally deferred to a later milestone.
-## Current API Scope
-
-The Aegis backend currently exposes APIs for:
-
-- Repository listing and retrieval
-- Repository creation and GitHub synchronization
-- Pull-request listing and retrieval
-- Persisted pull-request diff retrieval
-- Analysis-run creation and status
-- Analysis preparation context
-- Pull-request findings
-- Backend health checks
-
-The API is designed around typed request and response schemas, with application logic kept in the service layer.
-
-Future API milestones will add deterministic finding generation, AI-assisted analysis, agent workflows, and GitHub pull-request feedback.
+MIT — see [LICENSE](LICENSE).
