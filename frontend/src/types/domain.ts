@@ -15,8 +15,8 @@ export type RepositorySummary = {
   pullRequestCount: number;
   latestActivityAt: string;
   defaultBranch: string;
-  stars: number;
-  openIssues: number;
+  stars: number | null;
+  openIssues: number | null;
   url: string;
 };
 

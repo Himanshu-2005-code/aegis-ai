@@ -188,7 +188,7 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span>Open issues</span>
-                  <span className="text-[var(--aegis-text)]">{repository.openIssues}</span>
+                  <span className="text-[var(--aegis-text)]">{repository.openIssues ?? '—'}</span>
                 </div>
               </CardContent>
             </Card>

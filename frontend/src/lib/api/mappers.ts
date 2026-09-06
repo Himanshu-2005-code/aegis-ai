@@ -60,7 +60,7 @@ export function normalizeSeverity(severity: string | null | undefined): Severity
   return 'info';
 }
 
-export function toRepositorySummary(repository: ApiRepository): RepositorySummary {
+export function toRepositorySummary(repository: ApiRepository, pullRequestCount = 0): RepositorySummary {
   return {
     id: repository.id,
     owner: repository.owner,
@@ -69,11 +69,12 @@ export function toRepositorySummary(repository: ApiRepository): RepositorySummar
     description: repository.status ? `Repository ${repository.full_name || repository.name} is ${repository.status}.` : 'Repository imported into Aegis.',
     language: repository.language || 'Unknown',
     status: normalizeRepositoryStatus(repository.status),
-    pullRequestCount: 0,
+    pullRequestCount,
     latestActivityAt: repository.updated_at || repository.created_at,
     defaultBranch: repository.default_branch || 'main',
-    stars: 0,
-    openIssues: 0,
+    // Aegis does not sync GitHub star/issue counts; null means "not tracked", not "zero".
+    stars: null,
+    openIssues: null,
     url: repository.url,
   };
 }
