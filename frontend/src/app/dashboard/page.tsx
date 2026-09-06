@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import AgentActivityCard from '../../components/dashboard/AgentActivityCard';
+import AnalysisActivityCard from '../../components/dashboard/AnalysisActivityCard';
 import DashboardMetrics from '../../components/dashboard/DashboardMetrics';
 import QuickActionsCard from '../../components/dashboard/QuickActionsCard';
 import RecentPullRequestsCard from '../../components/dashboard/RecentPullRequestsCard';
@@ -137,7 +137,7 @@ export default function DashboardPage() {
           </div>
           <aside className="space-y-6 xl:col-span-4">
             <RepositorySnapshotCard repositories={repositories} />
-            <AgentActivityCard />
+            <AnalysisActivityCard pullRequests={pullRequests} />
             <QuickActionsCard />
           </aside>
         </section>
