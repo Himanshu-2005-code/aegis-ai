@@ -6,9 +6,9 @@ import { useEffect, useState } from 'react';
 import AnalysisActivityCard from '../../components/dashboard/AnalysisActivityCard';
 import DashboardMetrics from '../../components/dashboard/DashboardMetrics';
 import QuickActionsCard from '../../components/dashboard/QuickActionsCard';
+import RecentActivityCard from '../../components/dashboard/RecentActivityCard';
 import RecentPullRequestsCard from '../../components/dashboard/RecentPullRequestsCard';
 import RepositorySnapshotCard from '../../components/dashboard/RepositorySnapshotCard';
-import TimelineCard from '../../components/dashboard/TimelineCard';
 import Shell from '../../components/layout/Shell';
 import Button from '../../components/ui/Button';
 import LoadingState from '../../components/ui/LoadingState';
@@ -133,7 +133,7 @@ export default function DashboardPage() {
         <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="space-y-6 xl:col-span-8">
             <RecentPullRequestsCard pullRequests={pullRequests} />
-            <TimelineCard />
+            <RecentActivityCard repositories={repositories} pullRequests={pullRequests} />
           </div>
           <aside className="space-y-6 xl:col-span-4">
             <RepositorySnapshotCard repositories={repositories} />
