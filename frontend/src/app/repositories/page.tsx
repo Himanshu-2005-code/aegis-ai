@@ -10,6 +10,7 @@ import LoadingState from '../../components/ui/LoadingState';
 import RepositoryCard from '../../components/repositories/RepositoryCard';
 import RepositoryFilters from '../../components/repositories/RepositoryFilters';
 import SectionHeader from '../../components/ui/SectionHeader';
+import { listPullRequests } from '../../lib/api/pullRequests';
 import { listRepositories } from '../../lib/api/repositories';
 import { toRepositorySummary } from '../../lib/api/mappers';
 import { listMockRepositories } from '../../lib/data/mockAegisService';
@@ -28,11 +29,21 @@ export default function RepositoriesPage() {
     async function loadRepositories() {
       try {
         const apiRepositories = await listRepositories();
+        const pullRequestCounts = await Promise.all(
+          apiRepositories.map((repository) =>
+            listPullRequests(repository.id)
+              .then((prs) => prs.length)
+              .catch(() => 0)
+          )
+        );
+
         if (!isMounted) {
           return;
         }
 
-        setRepositories(apiRepositories.map(toRepositorySummary));
+        setRepositories(
+          apiRepositories.map((repository, index) => toRepositorySummary(repository, pullRequestCounts[index]))
+        );
         setError(null);
       } catch {
         if (!isMounted) {

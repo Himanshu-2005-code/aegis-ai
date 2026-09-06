@@ -68,7 +68,7 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
           return;
         }
 
-        setRepository(toRepositorySummary(backendRepository));
+        setRepository(toRepositorySummary(backendRepository, mappedPullRequests.length));
         setPullRequests(mappedPullRequests);
         setFindings(findingsResults.flat());
         setUsingMockFindings(false);

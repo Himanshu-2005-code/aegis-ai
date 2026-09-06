@@ -32,7 +32,6 @@ export default function DashboardPage() {
     async function loadDashboardData() {
       try {
         const apiRepositories = await listRepositories();
-        const apiMappedRepositories = apiRepositories.map(toRepositorySummary);
 
         const pullRequestResults = await Promise.all(
           apiRepositories.map(async (repository) => {
@@ -53,6 +52,10 @@ export default function DashboardPage() {
               return [];
             }
           })
+        );
+
+        const apiMappedRepositories = apiRepositories.map((repository, index) =>
+          toRepositorySummary(repository, pullRequestResults[index].length)
         );
 
         const flattenedPullRequests = pullRequestResults.flat();
