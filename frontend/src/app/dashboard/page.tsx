@@ -14,10 +14,9 @@ import Button from '../../components/ui/Button';
 import LoadingState from '../../components/ui/LoadingState';
 import SectionHeader from '../../components/ui/SectionHeader';
 import { listMockPullRequests, listMockRepositories } from '../../lib/data/mockAegisService';
-import { listPullRequests } from '../../lib/api/pullRequests';
+import { listAnalysisRunsForPullRequest, listFindingsForPullRequest, listPullRequests } from '../../lib/api/pullRequests';
 import { listRepositories } from '../../lib/api/repositories';
-import { toPullRequestSummary, toRepositorySummary, toFinding } from '../../lib/api/mappers';
-import { listFindingsForPullRequest } from '../../lib/api/pullRequests';
+import { normalizeAnalysisStatus, toPullRequestSummary, toRepositorySummary, toFinding } from '../../lib/api/mappers';
 import type { Finding, PullRequestSummary, RepositorySummary } from '../../types/domain';
 
 export default function DashboardPage() {
@@ -39,7 +38,17 @@ export default function DashboardPage() {
           apiRepositories.map(async (repository) => {
             try {
               const prs = await listPullRequests(repository.id);
-              return prs.map((pr) => toPullRequestSummary(pr, repository.full_name));
+              return Promise.all(
+                prs.map(async (pr) => {
+                  const runs = await listAnalysisRunsForPullRequest(pr.id).catch(() => []);
+                  const latestRun = runs[0] ?? null;
+                  return toPullRequestSummary(
+                    pr,
+                    repository.full_name,
+                    latestRun ? normalizeAnalysisStatus(latestRun.status) : 'queued'
+                  );
+                })
+              );
             } catch {
               return [];
             }
