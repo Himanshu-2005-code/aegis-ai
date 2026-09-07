@@ -27,7 +27,7 @@ Two things motivated the design:
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
 - There's no authentication or multi-user system — it's a single-tenant workspace.
-- Frontend test coverage is still thin — 39 tests over mappers and a couple of dashboard components, versus 119 on the backend. Most components (diff viewer, findings panel, PR workspace) are untested.
+- Frontend test coverage is still thin — 52 tests over mappers, the dashboard cards, the diff viewer, and the findings list, versus 119 on the backend. The PR review workspace, analysis comparison view, and repository pages are still untested.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -145,12 +145,12 @@ Every backend test that would otherwise hit GitHub or an LLM provider uses a fak
 
 ```bash
 cd frontend
-npm test             # vitest run — 39 tests, jsdom, no real network calls
+npm test             # vitest run — 52 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
 
-The frontend test suite (Vitest + Testing Library) currently covers the API-to-domain mapper functions and a couple of dashboard components; most UI (diff viewer, findings panel, PR review workspace) is still only exercised by type-checking and manual testing — that's the largest remaining testing gap in the project.
+The frontend test suite (Vitest + Testing Library) currently covers the API-to-domain mapper functions, the dashboard activity cards, the diff viewer, and the findings list; the PR review workspace, analysis comparison view, and repository pages are still only exercised by type-checking and manual testing — that's the largest remaining testing gap in the project.
 
 ## Project structure
 
