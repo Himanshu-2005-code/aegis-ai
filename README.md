@@ -27,7 +27,7 @@ Two things motivated the design:
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
 - There's no authentication or multi-user system — it's a single-tenant workspace.
-- The frontend has no automated test suite yet (the backend has 119).
+- Frontend test coverage is still thin — 52 tests over mappers, the dashboard cards, the diff viewer, and the findings list, versus 119 on the backend. The PR review workspace, analysis comparison view, and repository pages are still untested.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -68,7 +68,7 @@ The backend is layered end to end: `integrations/` wraps the GitHub HTTP client 
 | Layer | Stack |
 |---|---|
 | Backend | FastAPI 0.141, SQLAlchemy 2.0, Pydantic 2, Alembic, PostgreSQL, pytest |
-| Frontend | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS |
+| Frontend | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Vitest + Testing Library |
 | 3D | react-three-fiber / drei / three.js (landing page pipeline visualization, with a CSS fallback) |
 | AI | Any OpenAI-compatible chat-completions endpoint (configurable base URL and model) |
 
@@ -145,11 +145,12 @@ Every backend test that would otherwise hit GitHub or an LLM provider uses a fak
 
 ```bash
 cd frontend
+npm test             # vitest run — 52 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
 
-The frontend is type-checked and build-verified on every change; it does not yet have an automated test suite (`npm test` isn't wired up) — that's the largest testing gap in the project right now.
+The frontend test suite (Vitest + Testing Library) currently covers the API-to-domain mapper functions, the dashboard activity cards, the diff viewer, and the findings list; the PR review workspace, analysis comparison view, and repository pages are still only exercised by type-checking and manual testing — that's the largest remaining testing gap in the project.
 
 ## Project structure
 
