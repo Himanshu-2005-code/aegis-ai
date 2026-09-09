@@ -13,7 +13,7 @@ html, body, #__next {
 }
 
 body {
-  background: linear-gradient(180deg, var(--aegis-surface) 0%, var(--aegis-bg) 100%);
+  background: var(--aegis-bg);
   font-family: var(--font-sans);
   color: var(--aegis-text);
   -webkit-font-smoothing: antialiased;
@@ -29,49 +29,29 @@ body {
 .bg-aegis-surface2 { background-color: var(--aegis-surface-2); }
 .bg-aegis-accent { background-color: var(--aegis-accent); }
 .text-aegis-accent { color: var(--aegis-accent); }
-
-.rounded-glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.04); }
+.font-display { font-family: var(--font-display); }
 
 /* Headings */
-.h-hero { font-size: var(--text-hero); line-height: 1.05; font-weight: 700; }
+.h-hero { font-size: var(--text-hero); line-height: 1.05; font-weight: 600; font-family: var(--font-display); }
 .h-lg { font-size: var(--text-lg); font-weight: 600; }
 
-/* Subtle focus styles */
-:focus {
-  outline: 2px solid transparent;
-  box-shadow: 0 0 0 3px var(--aegis-glow);
-  border-radius: var(--radius-sm);
+/* Solid, high-contrast focus ring - no blur/glow */
+:focus-visible {
+  outline: 2px solid var(--aegis-accent);
+  outline-offset: 2px;
 }
 
+/* A fine structural grid, not a decorative blurred one - reads as graph
+ * paper / schematic rather than an ambient glow effect. */
 .aegis-grid {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 30px 30px;
-  mask-image: radial-gradient(circle at 50% 35%, black 30%, transparent 78%);
-}
-
-.aegis-particles {
-  background-image:
-    radial-gradient(circle at 20% 30%, rgba(67, 199, 255, 0.38) 1px, transparent 1px),
-    radial-gradient(circle at 75% 22%, rgba(124, 58, 237, 0.30) 1px, transparent 1px),
-    radial-gradient(circle at 56% 70%, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
-  background-size: 260px 260px, 320px 320px, 180px 180px;
-  animation: aegisDrift 22s linear infinite;
-  opacity: 0.4;
-}
-
-@keyframes aegisDrift {
-  0% { transform: translateY(0) translateX(0); }
-  50% { transform: translateY(-10px) translateX(6px); }
-  100% { transform: translateY(0) translateX(0); }
+    linear-gradient(to right, var(--aegis-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--aegis-border) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aegis-particles {
-    animation: none;
-  }
-
   * {
     scroll-behavior: auto !important;
   }

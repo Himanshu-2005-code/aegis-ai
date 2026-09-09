@@ -40,12 +40,12 @@ export default function AnalysisActivityCard({ pullRequests }: AnalysisActivityC
           <p className="text-sm text-[var(--aegis-muted)]">No pull requests to analyze yet.</p>
         ) : (
           counts.map(({ status, count }) => (
-            <div key={status} className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+            <div key={status} className="rounded-md border border-paper/10 bg-paper/[0.02] p-3">
               <div className="mb-2 flex items-center justify-between text-sm">
                 <span className="font-medium">{STATUS_LABEL[status]}</span>
                 <span className="text-[var(--aegis-muted)]">{count}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-2 overflow-hidden rounded-full bg-paper/10">
                 <div
                   className={`h-full transition-all duration-300 ${STATUS_BAR_CLASS[status]}`}
                   style={{ width: total > 0 ? `${(count / total) * 100}%` : '0%' }}

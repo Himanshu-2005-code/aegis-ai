@@ -41,12 +41,12 @@ export default function DiffViewer({ files = defaultFiles }: DiffViewerProps) {
               const isExpanded = expandedFileIds[file.id] ?? true;
 
               return (
-                <div key={file.id} className="overflow-hidden rounded-md border border-white/10 bg-black/20">
+                <div key={file.id} className="overflow-hidden rounded-md border border-paper/10 bg-black/20">
                   <button
                     type="button"
                     className={[
-                      'flex w-full items-center justify-between gap-3 bg-white/[0.02] px-3 py-2 text-left transition-colors',
-                      isSelected ? 'border-b border-white/10' : '',
+                      'flex w-full items-center justify-between gap-3 bg-paper/[0.02] px-3 py-2 text-left transition-colors',
+                      isSelected ? 'border-b border-paper/10' : '',
                     ].join(' ')}
                     onClick={() => {
                       setSelectedFileId(file.id);
@@ -79,7 +79,7 @@ export default function DiffViewer({ files = defaultFiles }: DiffViewerProps) {
 
                   {isExpanded && isSelected ? (
                     <div className="overflow-x-auto">
-                      <pre className="min-w-full divide-y divide-white/5 font-mono text-[11px] leading-6 text-[var(--aegis-text)]">
+                      <pre className="min-w-full divide-y divide-paper/5 font-mono text-[11px] leading-6 text-[var(--aegis-text)]">
                         {file.lines.map((line, index) => {
                           const lineStyle =
                             line.type === 'added'
@@ -90,7 +90,7 @@ export default function DiffViewer({ files = defaultFiles }: DiffViewerProps) {
 
                           return (
                             <div key={`${file.id}-${index}`} className={['flex', lineStyle].join(' ')}>
-                              <span className="w-12 shrink-0 border-r border-white/10 px-2 text-right text-[10px] opacity-70">
+                              <span className="w-12 shrink-0 border-r border-paper/10 px-2 text-right text-[10px] opacity-70">
                                 {line.type === 'added'
                                   ? line.newLineNumber ?? ''
                                   : line.type === 'removed'

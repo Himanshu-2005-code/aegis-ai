@@ -87,7 +87,7 @@ export default function AnalysisComparisonPanel({ pullRequestId, currentAnalysis
             id="baseline-run-select"
             value={baselineId ?? ''}
             onChange={(event) => setBaselineId(Number(event.target.value))}
-            className="rounded-md border border-white/10 bg-[var(--aegis-surface)] px-2 py-1 text-sm text-[var(--aegis-text)]"
+            className="rounded-md border border-paper/10 bg-[var(--aegis-surface)] px-2 py-1 text-sm text-[var(--aegis-text)]"
           >
             {baselineOptions.map((run) => (
               <option key={run.id} value={run.id}>
@@ -104,7 +104,7 @@ export default function AnalysisComparisonPanel({ pullRequestId, currentAnalysis
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FindingColumn label="New" tone="border-rose-500/20 bg-rose-500/5 text-rose-300" findings={result.newFindings} />
             <FindingColumn label="Resolved" tone="border-emerald-500/20 bg-emerald-500/5 text-emerald-300" findings={result.resolvedFindings} />
-            <FindingColumn label="Persisted" tone="border-white/10 bg-white/[0.02] text-[var(--aegis-muted)]" findings={result.persistedFindings} />
+            <FindingColumn label="Persisted" tone="border-paper/10 bg-paper/[0.02] text-[var(--aegis-muted)]" findings={result.persistedFindings} />
           </div>
         ) : null}
       </CardContent>

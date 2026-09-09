@@ -182,7 +182,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
   if (loading) {
     return (
       <Shell title="Pull Request" subtitle="Review Workspace">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
           <LoadingState label="Loading pull request and findings..." />
         </div>
       </Shell>
@@ -271,15 +271,15 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-[var(--aegis-muted)]">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+                    <div className="rounded-md border border-paper/10 bg-paper/[0.02] p-3">
                       <div className="text-[11px] uppercase tracking-[0.12em] text-[var(--aegis-muted)]">Severity</div>
                       <div className="mt-2 flex items-center gap-2 text-sm text-[var(--aegis-text)]">
-                        <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px]">High {highCount}</span>
-                        <span className="rounded-full border border-yellow-500/30 bg-yellow-500/10 px-2 py-0.5 text-[11px]">Medium {mediumCount}</span>
-                        <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[11px]">Low {lowCount}</span>
+                        <span className="rounded-[var(--radius-sm)] border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px]">High {highCount}</span>
+                        <span className="rounded-[var(--radius-sm)] border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px]">Medium {mediumCount}</span>
+                        <span className="rounded-[var(--radius-sm)] border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px]">Low {lowCount}</span>
                       </div>
                     </div>
-                    <div className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+                    <div className="rounded-md border border-paper/10 bg-paper/[0.02] p-3">
                       <div className="text-[11px] uppercase tracking-[0.12em] text-[var(--aegis-muted)]">Latest run</div>
                       <div className="mt-2 text-sm text-[var(--aegis-text)]">
                         {latestAnalysisTimestamp ? new Date(latestAnalysisTimestamp).toLocaleString() : 'No analysis yet'}
@@ -305,7 +305,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
                     <p>No previous analysis runs available yet.</p>
                   ) : (
                     analysisHistory.map((historyRun) => (
-                      <div key={historyRun.id} className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] p-3">
+                      <div key={historyRun.id} className="flex items-center justify-between gap-3 rounded-md border border-paper/10 bg-paper/[0.02] p-3">
                         <div>
                           <div className="text-[var(--aegis-text)]">Run #{historyRun.id}</div>
                           <div className="text-xs text-[var(--aegis-muted)]">

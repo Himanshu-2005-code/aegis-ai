@@ -10,12 +10,17 @@ module.exports = {
     extend: {
       colors: {
         aegis: {
-          surface: '#0b1020',
-          surface2: '#0f1724',
-          glass: 'rgba(255,255,255,0.04)',
-          accent: '#43c7ff',
-          accent2: '#7c3aed'
-        }
+          bg: '#0a0908',
+          surface: '#131110',
+          surface2: '#1c1916',
+          glass: 'rgba(237,231,221,0.04)',
+          accent: '#e8a33d',
+          accent2: '#c97a2b'
+        },
+        // Warm off-white used in place of pure `white` for borders, hairline
+        // backgrounds, and full-opacity text - keeps neutral surfaces tinted
+        // to match the ink-and-paper palette instead of reading cool/blue.
+        paper: '#ede7dd'
       }
     }
   },

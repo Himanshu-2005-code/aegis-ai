@@ -23,7 +23,7 @@ export default function RecentPullRequestsCard({ pullRequests = [] }: RecentPull
           <p className="text-sm text-[var(--aegis-muted)]">No pull requests are currently available from the backend.</p>
         ) : (
           visiblePullRequests.map((pr) => (
-            <div key={pr.id} className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+            <div key={pr.id} className="rounded-md border border-paper/10 bg-paper/[0.02] p-3">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <Link href={`/repositories/${pr.repositoryId}/pulls/${pr.number}`} className="text-sm font-medium hover:text-aegis-accent">
                   #{pr.number} · {pr.title}

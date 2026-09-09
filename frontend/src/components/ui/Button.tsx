@@ -9,22 +9,22 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const baseClasses =
-  'inline-flex items-center justify-center font-medium rounded-md transition-all duration-150 ease-out select-none ' +
+  'inline-flex items-center justify-center font-medium rounded-[var(--radius-sm)] transition-colors duration-150 ease-out select-none ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--aegis-surface)]';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--aegis-accent)] text-black shadow-[0_0_0_0_transparent] hover:brightness-110 ' +
-    'hover:shadow-[0_0_24px_-8px_var(--aegis-glow)] active:brightness-95 focus-visible:ring-[var(--aegis-accent)]',
+    'bg-[var(--aegis-accent)] text-[#1a1310] hover:bg-[var(--aegis-accent-2)] ' +
+    'active:brightness-95 focus-visible:ring-[var(--aegis-accent)]',
   secondary:
-    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-white/10 hover:border-white/20 ' +
-    'hover:bg-white/[0.06] active:bg-white/[0.08] focus-visible:ring-[var(--aegis-accent-2)]',
+    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-paper/10 hover:border-paper/20 ' +
+    'hover:bg-paper/[0.06] active:bg-paper/[0.08] focus-visible:ring-[var(--aegis-accent-2)]',
   ghost:
-    'bg-transparent text-[var(--aegis-text)] border border-transparent hover:bg-white/[0.06] ' +
-    'active:bg-white/[0.08] focus-visible:ring-[var(--aegis-accent)]',
+    'bg-transparent text-[var(--aegis-text)] border border-transparent hover:bg-paper/[0.06] ' +
+    'active:bg-paper/[0.08] focus-visible:ring-[var(--aegis-accent)]',
   icon:
-    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-white/10 hover:border-white/20 ' +
-    'hover:bg-white/[0.06] active:bg-white/[0.08] focus-visible:ring-[var(--aegis-accent)]',
+    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-paper/10 hover:border-paper/20 ' +
+    'hover:bg-paper/[0.06] active:bg-paper/[0.08] focus-visible:ring-[var(--aegis-accent)]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

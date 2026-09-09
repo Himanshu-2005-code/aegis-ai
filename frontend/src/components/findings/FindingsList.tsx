@@ -85,10 +85,10 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
               key={option}
               type="button"
               className={[
-                'rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                'rounded-[var(--radius-sm)] border px-2.5 py-1 text-[11px] font-medium transition-colors',
                 severityFilter === option
-                  ? 'border-white/20 bg-white/[0.08] text-white'
-                  : 'border-white/10 bg-white/[0.02] text-[var(--aegis-muted)] hover:border-white/20 hover:text-white',
+                  ? 'border-paper/20 bg-paper/[0.08] text-paper'
+                  : 'border-paper/10 bg-paper/[0.02] text-[var(--aegis-muted)] hover:border-paper/20 hover:text-paper',
               ].join(' ')}
               onClick={() => setSeverityFilter(option)}
             >
@@ -102,7 +102,7 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
           <select
             value={fileFilter}
             onChange={(event) => setFileFilter(event.target.value)}
-            className="rounded-md border border-white/10 bg-[var(--aegis-surface)] px-2 py-1 text-[var(--aegis-text)]"
+            className="rounded-md border border-paper/10 bg-[var(--aegis-surface)] px-2 py-1 text-[var(--aegis-text)]"
             aria-label="Filter findings by file"
           >
             <option value="all">All files</option>
@@ -119,7 +119,7 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
           <p className="text-sm text-[var(--aegis-muted)]">No findings match the selected filters.</p>
         ) : (
           filteredFindings.map((finding) => (
-            <article key={finding.id} className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+            <article key={finding.id} className="rounded-md border border-paper/10 bg-paper/[0.02] p-3">
               <div className="mb-2 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-[var(--aegis-text)]">{finding.title}</p>

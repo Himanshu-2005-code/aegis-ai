@@ -81,7 +81,7 @@ export default function RepositoriesPage() {
   if (loading) {
     return (
       <Shell title="Repositories" subtitle="Repository inventory, status, and latest analysis activity">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
           <LoadingState label="Loading repositories from the backend..." />
         </div>
       </Shell>
