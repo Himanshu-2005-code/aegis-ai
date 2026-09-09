@@ -11,13 +11,15 @@ export const PIPELINE_STAGES = [
   'GitHub Repository',
   'Pull Request',
   'Changed Files / Diff',
-  'AI Multi-Agent Analysis',
+  'Rule Engine + AI Review',
   'Findings',
   'Developer Review',
   'GitHub Comment',
 ];
 
-const NODE_COLORS = ['#38bdf8', '#38bdf8', '#a78bfa', '#f472b6', '#fb923c', '#34d399', '#22d3ee'];
+// A single warm-amber gradient rather than a rainbow of unrelated hues -
+// each stage is a step along one accent, not a different "brand color".
+const NODE_COLORS = ['#f2c879', '#edb95e', '#e8a33d', '#d98f34', '#c97a2b', '#b96a24', '#a85a1d'];
 const SPACING = 1.6;
 
 function nodePosition(index: number, count: number): [number, number, number] {
@@ -50,7 +52,7 @@ function PipelineNode({
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} roughness={0.3} />
       </mesh>
       <Html center distanceFactor={8} position={[0, -0.55, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="w-24 text-center text-[9px] font-medium leading-tight text-white/80">{label}</div>
+        <div className="w-24 text-center text-[9px] font-medium leading-tight text-paper/80">{label}</div>
       </Html>
     </group>
   );
@@ -68,7 +70,7 @@ function PipelineConnections({ count }: { count: number }) {
         return (
           <mesh key={i} position={mid} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.015, 0.015, length, 8]} />
-            <meshBasicMaterial color="#5eead4" transparent opacity={0.4} />
+            <meshBasicMaterial color="#c97a2b" transparent opacity={0.4} />
           </mesh>
         );
       })}
