@@ -31,19 +31,19 @@ export default function PullRequestHeader({ pullRequest }: PullRequestHeaderProp
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-md border border-white/10 bg-white/[0.03] p-3">
+          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
             <p className="text-xs text-[var(--aegis-muted)]">Changed Files</p>
             <p className="text-lg font-semibold">{pullRequest.changedFiles}</p>
           </div>
-          <div className="rounded-md border border-white/10 bg-white/[0.03] p-3">
+          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
             <p className="text-xs text-[var(--aegis-muted)]">Additions</p>
             <p className="text-lg font-semibold text-emerald-300">+{pullRequest.additions}</p>
           </div>
-          <div className="rounded-md border border-white/10 bg-white/[0.03] p-3">
+          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
             <p className="text-xs text-[var(--aegis-muted)]">Deletions</p>
             <p className="text-lg font-semibold text-rose-300">-{pullRequest.deletions}</p>
           </div>
-          <div className="rounded-md border border-white/10 bg-white/[0.03] p-3">
+          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
             <p className="text-xs text-[var(--aegis-muted)]">Analysis</p>
             <p className="text-lg font-semibold capitalize">{pullRequest.analysisStatus}</p>
           </div>

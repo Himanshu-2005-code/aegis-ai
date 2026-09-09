@@ -81,7 +81,7 @@ export default function PullRequestsPage() {
   if (loading) {
     return (
       <Shell title="Pull Requests" subtitle="Review queue, analysis status, and severity insights">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
           <LoadingState label="Loading pull requests from the Aegis backend..." />
         </div>
       </Shell>

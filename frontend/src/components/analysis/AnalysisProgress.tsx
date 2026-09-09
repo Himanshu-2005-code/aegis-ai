@@ -35,7 +35,7 @@ export default function AnalysisProgress({ stages }: AnalysisProgressProps) {
             <span>Current stage</span>
             <span>{currentStage?.label ?? 'Queued'}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-white/5">
+          <div className="h-2 overflow-hidden rounded-full bg-paper/5">
             <div
               className="h-full rounded-full bg-[linear-gradient(90deg,var(--aegis-accent),var(--aegis-accent-2))]"
               style={{ width: `${averageProgress}%` }}
@@ -47,13 +47,13 @@ export default function AnalysisProgress({ stages }: AnalysisProgressProps) {
           {stages.map((stage) => (
             <div
               key={stage.id}
-              className="flex items-start gap-3 rounded-md border border-white/10 bg-white/[0.02] p-3"
+              className="flex items-start gap-3 rounded-md border border-paper/10 bg-paper/[0.02] p-3"
             >
               <span
                 className={[
                   'mt-1 inline-block h-2.5 w-2.5 rounded-full',
                   stage.status === 'completed' && 'bg-emerald-400',
-                  stage.status === 'running' && 'bg-cyan-400',
+                  stage.status === 'running' && 'bg-[var(--aegis-accent)]',
                   stage.status === 'pending' && 'bg-zinc-500',
                 ].join(' ')}
                 aria-hidden="true"
@@ -64,9 +64,9 @@ export default function AnalysisProgress({ stages }: AnalysisProgressProps) {
                   <Badge tone={statusToneMap[stage.status]}>{stage.status}</Badge>
                 </div>
                 <p className="mt-1 text-xs text-[var(--aegis-muted)]">{stage.detail}</p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper/5">
                   <div
-                    className="h-full rounded-full bg-white/20"
+                    className="h-full rounded-full bg-paper/20"
                     style={{ width: `${stage.progress}%` }}
                   />
                 </div>

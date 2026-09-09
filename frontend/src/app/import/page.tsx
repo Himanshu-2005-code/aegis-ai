@@ -141,7 +141,7 @@ export default function ImportPage() {
                     }
                   }}
                   placeholder="https://github.com/owner/repository"
-                  className="mt-1 w-full rounded-md border border-white/10 bg-transparent px-3 py-2 text-sm text-[var(--aegis-text)] outline-none transition-colors focus:border-cyan-400/50"
+                  className="mt-1 w-full rounded-md border border-paper/10 bg-transparent px-3 py-2 text-sm text-[var(--aegis-text)] outline-none transition-colors focus:border-[var(--aegis-accent)]/50"
                 />
               </label>
 
@@ -155,12 +155,12 @@ export default function ImportPage() {
               </div>
 
               {state !== 'idle' ? (
-                <div className="space-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3">
+                <div className="space-y-2 rounded-md border border-paper/10 bg-paper/[0.02] p-3">
                   <div className="flex items-center justify-between text-xs text-[var(--aegis-muted)]">
                     <span>Import status</span>
                     <span>{state}</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                  <div className="h-2 overflow-hidden rounded-full bg-paper/5">
                     <div
                       className="h-full rounded-full bg-[linear-gradient(90deg,var(--aegis-accent),var(--aegis-accent-2))]"
                       style={{ width: `${progress}%` }}
@@ -184,7 +184,7 @@ export default function ImportPage() {
                   Enter a valid GitHub URL to preview repository metadata before import.
                 </p>
               ) : (
-                <div className="space-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3 text-sm">
+                <div className="space-y-2 rounded-md border border-paper/10 bg-paper/[0.02] p-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium text-[var(--aegis-text)]">{parsed.fullName}</p>
                     <Badge tone={existingRepo ? 'success' : 'info'}>

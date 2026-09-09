@@ -53,7 +53,7 @@ export default function RepositoryOverviewPanel({
               <Link
                 key={pr.id}
                 href={`/repositories/${repository.id}/pulls/${pr.number}`}
-                className="block rounded-md border border-white/10 bg-white/[0.02] p-3 transition-colors hover:border-white/20"
+                className="block rounded-md border border-paper/10 bg-paper/[0.02] p-3 transition-colors hover:border-paper/20"
               >
                 <p className="text-sm font-medium">
                   #{pr.number} · {pr.title}

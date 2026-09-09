@@ -105,7 +105,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <Shell title="Overview / Dashboard" subtitle="Repository, pull-request, and analysis activity at a glance">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
           <LoadingState label="Loading workspace data from the Aegis backend..." />
         </div>
       </Shell>

@@ -54,12 +54,12 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
   return (
     <div className="min-h-screen bg-[var(--aegis-bg)] text-[var(--aegis-text)]">
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
-        <aside className="hidden w-72 shrink-0 border-r border-white/10 bg-[var(--aegis-surface)]/95 px-5 py-6 lg:flex lg:flex-col">
+        <aside className="hidden w-72 shrink-0 border-r border-paper/10 bg-[var(--aegis-surface)]/95 px-5 py-6 lg:flex lg:flex-col">
           <Link
             href="/"
-            className="mb-8 flex items-center gap-3 rounded-[var(--radius-md)] border border-white/10 bg-white/[0.02] px-3 py-2 transition-colors hover:border-white/20"
+            className="mb-8 flex items-center gap-3 rounded-[var(--radius-md)] border border-paper/10 bg-paper/[0.02] px-3 py-2 transition-colors hover:border-paper/20"
           >
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--aegis-accent)] shadow-[0_0_18px_-3px_var(--aegis-glow)]" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--aegis-accent)]" />
             <span className="text-sm font-semibold tracking-[0.08em] text-[var(--aegis-text)]">AEGIS</span>
           </Link>
 
@@ -73,8 +73,8 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
                   className={joinClasses(
                     'rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-all duration-150',
                     isActive
-                      ? 'border border-white/15 bg-white/[0.07] text-white shadow-[0_0_20px_-14px_var(--aegis-glow)]'
-                      : 'border border-transparent text-[var(--aegis-muted)] hover:border-white/10 hover:bg-white/[0.04] hover:text-[var(--aegis-text)]'
+                      ? 'border border-[var(--aegis-accent)]/40 bg-paper/[0.07] text-paper'
+                      : 'border border-transparent text-[var(--aegis-muted)] hover:border-paper/10 hover:bg-paper/[0.04] hover:text-[var(--aegis-text)]'
                   )}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -85,7 +85,7 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
           </nav>
 
           <div className="mt-auto pt-6">
-            <Card className="bg-white/[0.02]">
+            <Card className="bg-paper/[0.02]">
               <CardContent className="space-y-2 px-4 py-4">
                 <CardTitle className="text-sm">System Status</CardTitle>
                 <CardDescription className="text-xs">
@@ -101,7 +101,7 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b border-white/10 bg-[var(--aegis-surface)]/80 px-4 py-3 backdrop-blur md:px-6 lg:px-8">
+          <header className="sticky top-0 z-20 border-b border-paper/10 bg-[var(--aegis-surface)]/80 px-4 py-3 backdrop-blur md:px-6 lg:px-8">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <Button
@@ -157,7 +157,7 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
           </header>
 
           {isMobileNavOpen ? (
-            <div className="border-b border-white/10 bg-[var(--aegis-surface)] px-4 py-3 lg:hidden">
+            <div className="border-b border-paper/10 bg-[var(--aegis-surface)] px-4 py-3 lg:hidden">
               <nav className="grid gap-2">
                 {NAV_ITEMS.map((item) => {
                   const isActive = isRouteActive(pathname, item.href);
@@ -169,8 +169,8 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
                       className={joinClasses(
                         'rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-all duration-150',
                         isActive
-                          ? 'border border-white/15 bg-white/[0.07] text-white'
-                          : 'border border-transparent text-[var(--aegis-muted)] hover:border-white/10 hover:bg-white/[0.04] hover:text-[var(--aegis-text)]'
+                          ? 'border border-paper/15 bg-paper/[0.07] text-paper'
+                          : 'border border-transparent text-[var(--aegis-muted)] hover:border-paper/10 hover:bg-paper/[0.04] hover:text-[var(--aegis-text)]'
                       )}
                       aria-current={isActive ? 'page' : undefined}
                     >

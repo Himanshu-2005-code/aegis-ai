@@ -22,7 +22,7 @@ export default function RepositorySnapshotCard({ repositories = [] }: Repository
           <p className="text-sm text-[var(--aegis-muted)]">No repositories are available from the backend.</p>
         ) : (
           visibleRepositories.map((repo) => (
-            <div key={repo.id} className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] p-3">
+            <div key={repo.id} className="flex items-center justify-between gap-3 rounded-md border border-paper/10 bg-paper/[0.02] p-3">
               <div>
                 <Link href={`/repositories/${repo.id}`} className="text-sm font-medium hover:text-aegis-accent">
                   {repo.fullName}

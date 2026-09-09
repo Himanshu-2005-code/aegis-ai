@@ -47,7 +47,7 @@ export default function RepositoryCard({ repository }: RepositoryCardProps) {
               trigger={
                 <span
                   aria-label="Repository actions"
-                  className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 text-[var(--aegis-muted)] transition-colors hover:border-white/20 hover:text-[var(--aegis-text)]"
+                  className="flex h-6 w-6 items-center justify-center rounded-md border border-paper/10 text-[var(--aegis-muted)] transition-colors hover:border-paper/20 hover:text-[var(--aegis-text)]"
                 >
                   ⋯
                 </span>

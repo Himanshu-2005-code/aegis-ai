@@ -112,7 +112,7 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
   if (loading) {
     return (
       <Shell title="Repository" subtitle="Overview">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
           <LoadingState label="Loading repository workspace..." />
         </div>
       </Shell>
@@ -201,9 +201,9 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
                 <p>
                   Repository review is connected to the backend API and can be paired with queue-based analysis runs.
                 </p>
-                <div className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] p-3">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-paper/10 bg-paper/[0.02] p-3">
                   <span>Analysis score</span>
-                  <span className="font-medium text-cyan-300">Queued / Preview</span>
+                  <span className="font-medium text-[var(--aegis-accent)]">Queued / Preview</span>
                 </div>
               </CardContent>
             </Card>
