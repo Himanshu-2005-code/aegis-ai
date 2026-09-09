@@ -24,11 +24,11 @@ const statusMap: Record<StatusTone, { dot: string; text: string }> = {
   attention: { dot: 'bg-amber-400', text: 'text-amber-200' },
   paused: { dot: 'bg-zinc-500', text: 'text-zinc-200' },
   queued: { dot: 'bg-zinc-400', text: 'text-zinc-200' },
-  running: { dot: 'bg-cyan-400', text: 'text-cyan-200' },
+  running: { dot: 'bg-[var(--aegis-accent)]', text: 'text-[var(--aegis-accent)]' },
   completed: { dot: 'bg-emerald-400', text: 'text-emerald-200' },
   failed: { dot: 'bg-rose-400', text: 'text-rose-200' },
   not_published: { dot: 'bg-zinc-400', text: 'text-zinc-200' },
-  publishing: { dot: 'bg-cyan-400', text: 'text-cyan-200' },
+  publishing: { dot: 'bg-[var(--aegis-accent)]', text: 'text-[var(--aegis-accent)]' },
   published: { dot: 'bg-emerald-400', text: 'text-emerald-200' },
 };
 

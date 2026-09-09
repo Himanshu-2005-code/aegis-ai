@@ -23,7 +23,7 @@ function joinClasses(...classes: Array<string | undefined | false>): string {
 
 const itemClasses =
   'flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-[var(--aegis-text)] ' +
-  'transition-colors hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+  'transition-colors hover:bg-paper/[0.06] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
 
 export default function Dropdown({ trigger, items, align = 'right' }: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -68,7 +68,7 @@ export default function Dropdown({ trigger, items, align = 'right' }: DropdownPr
         <div
           role="menu"
           className={joinClasses(
-            'absolute z-30 mt-2 min-w-[200px] overflow-hidden rounded-[var(--radius-md)] border border-white/10',
+            'absolute z-30 mt-2 min-w-[200px] overflow-hidden rounded-[var(--radius-md)] border border-paper/10',
             'bg-[var(--aegis-surface-2)] py-1 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]',
             align === 'right' ? 'right-0' : 'left-0'
           )}

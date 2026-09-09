@@ -16,9 +16,9 @@ export const Card = React.forwardRef<HTMLDivElement, DivProps>(function Card(
     <article
       ref={ref}
       className={joinClasses(
-        'rounded-[var(--radius-md)] border border-white/10 bg-[var(--aegis-surface-2)] text-[var(--aegis-text)]',
+        'rounded-[var(--radius-md)] border border-paper/10 bg-[var(--aegis-surface-2)] text-[var(--aegis-text)]',
         'shadow-[0_14px_40px_-28px_rgba(0,0,0,0.95)]',
-        'transition-colors duration-150 hover:border-white/20',
+        'transition-colors duration-150 hover:border-paper/20',
         className
       )}
       {...props}
