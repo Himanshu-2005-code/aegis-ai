@@ -9,8 +9,33 @@ from app.models.finding import Finding
 from app.schemas.analysis_run import AnalysisContext
 from app.services.rule_engine import _parse_added_lines
 
-AI_RULE_IDS = {"AI_BUG", "AI_SECURITY", "AI_CORRECTNESS", "AI_MAINTAINABILITY"}
+AI_RULE_IDS = {
+    "AI_BUG",
+    "AI_SECURITY",
+    "AI_CORRECTNESS",
+    "AI_MAINTAINABILITY",
+    "AI_PERFORMANCE",
+    "AI_ARCHITECTURE",
+}
 SEVERITIES = {"critical", "high", "medium", "low", "info"}
+
+# Shown to the model in the system prompt so it classifies findings into the
+# right bucket instead of defaulting everything to AI_BUG - kept next to
+# AI_RULE_IDS so the two can't drift apart.
+AI_RULE_GUIDANCE = (
+    "AI_BUG: the code will behave incorrectly or crash for some input. "
+    "AI_SECURITY: a security vulnerability (injection, auth bypass, secret "
+    "exposure, unsafe deserialization). "
+    "AI_CORRECTNESS: logic that doesn't do what it appears to intend, but "
+    "isn't a crash (wrong condition, mishandled edge case). "
+    "AI_MAINTAINABILITY: not wrong today, but a future liability (duplication, "
+    "unclear naming, missing error handling). "
+    "AI_PERFORMANCE: an inefficient algorithm or data structure, unnecessary "
+    "repeated work, or a blocking call on a hot path. "
+    "AI_ARCHITECTURE: a structural problem - tight coupling, a layering "
+    "violation, a leaky abstraction, or a breaking change to a public "
+    "interface."
+)
 
 
 @dataclass(frozen=True)
@@ -47,7 +72,8 @@ class OpenAICompatibleProvider:
                             "You are a focused code reviewer. Return only a JSON object with a "
                             "findings array. Review only supplied changes. Do not invent files or "
                             "lines. Use null for uncertain line numbers. Avoid style nitpicks and "
-                            "TODO/debug findings."
+                            "TODO/debug findings - a separate deterministic check already covers "
+                            f"those. Classify each finding's rule_id using this guidance: {AI_RULE_GUIDANCE}"
                         ),
                     },
                     {"role": "user", "content": prompt},
@@ -134,7 +160,8 @@ def _build_prompt(context: AnalysisContext) -> str:
         f"Author: {context.pull_request.author}\n"
         f"Review the following persisted diff only:\n\n{diff_text}\n\n"
         "Return {\"findings\": [{\"rule_id\": \"AI_BUG|AI_SECURITY|AI_CORRECTNESS|"
-        "AI_MAINTAINABILITY\", \"severity\": \"critical|high|medium|low|info\", "
+        "AI_MAINTAINABILITY|AI_PERFORMANCE|AI_ARCHITECTURE\", "
+        "\"severity\": \"critical|high|medium|low|info\", "
         "\"title\": string, \"description\": string, \"file_path\": string|null, "
         "\"line_number\": integer|null, \"confidence\": number}]}."
     )

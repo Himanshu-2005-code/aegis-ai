@@ -10,6 +10,7 @@ import {
   normalizeSeverity,
   toDiffFile,
   toFinding,
+  toFindingCategory,
   toPullRequestSummary,
   toRepositorySummary,
 } from './mappers';
@@ -204,6 +205,23 @@ describe('toPullRequestSummary', () => {
   });
 });
 
+describe('toFindingCategory', () => {
+  it('defaults to quality for null, undefined, or an unrecognized rule id', () => {
+    expect(toFindingCategory(null)).toBe('quality');
+    expect(toFindingCategory(undefined)).toBe('quality');
+    expect(toFindingCategory('TODO_ADDED')).toBe('quality');
+  });
+
+  it('maps every known AI rule id to its category', () => {
+    expect(toFindingCategory('AI_SECURITY')).toBe('security');
+    expect(toFindingCategory('AI_PERFORMANCE')).toBe('performance');
+    expect(toFindingCategory('AI_ARCHITECTURE')).toBe('architecture');
+    expect(toFindingCategory('AI_BUG')).toBe('bug');
+    expect(toFindingCategory('AI_CORRECTNESS')).toBe('bug');
+    expect(toFindingCategory('AI_MAINTAINABILITY')).toBe('quality');
+  });
+});
+
 describe('toFinding', () => {
   it('attributes rule IDs prefixed AI_ to the AI Reviewer', () => {
     const finding = toFinding(10, makeFinding({ rule_id: 'AI_HARDCODED_SECRET' }));
@@ -228,6 +246,28 @@ describe('toFinding', () => {
   it('carries the owning pull request id through as prId', () => {
     const finding = toFinding(99, makeFinding());
     expect(finding.prId).toBe(99);
+  });
+
+  it.each([
+    ['AI_SECURITY', 'security'],
+    ['AI_PERFORMANCE', 'performance'],
+    ['AI_ARCHITECTURE', 'architecture'],
+    ['AI_BUG', 'bug'],
+    ['AI_CORRECTNESS', 'bug'],
+    ['AI_MAINTAINABILITY', 'quality'],
+  ] as const)('maps AI rule id %s to category %s', (ruleId, category) => {
+    const finding = toFinding(10, makeFinding({ rule_id: ruleId }));
+    expect(finding.category).toBe(category);
+  });
+
+  it('falls back to quality for a deterministic (non-AI_) rule id', () => {
+    const finding = toFinding(10, makeFinding({ rule_id: 'DEBUG_STATEMENT' }));
+    expect(finding.category).toBe('quality');
+  });
+
+  it('falls back to quality when there is no rule id at all', () => {
+    const finding = toFinding(10, makeFinding({ rule_id: null }));
+    expect(finding.category).toBe('quality');
   });
 });
 

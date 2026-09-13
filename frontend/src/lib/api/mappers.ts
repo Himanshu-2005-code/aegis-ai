@@ -110,12 +110,30 @@ export function toPullRequestSummary(
   };
 }
 
+// Maps a backend rule_id to the frontend's finding category. AI_* rule ids
+// are a fixed, validated set (see backend AI_RULE_IDS) that map one-to-one
+// onto categories; deterministic rule-engine ids (TODO_ADDED, DEBUG_STATEMENT,
+// etc.) are all code-hygiene checks, so they fall through to 'quality'.
+const AI_RULE_CATEGORY: Record<string, Finding['category']> = {
+  AI_SECURITY: 'security',
+  AI_PERFORMANCE: 'performance',
+  AI_ARCHITECTURE: 'architecture',
+  AI_BUG: 'bug',
+  AI_CORRECTNESS: 'bug',
+  AI_MAINTAINABILITY: 'quality',
+};
+
+export function toFindingCategory(ruleId: string | null | undefined): Finding['category'] {
+  if (!ruleId) return 'quality';
+  return AI_RULE_CATEGORY[ruleId] ?? 'quality';
+}
+
 export function toFinding(prId: number, finding: ApiFinding): Finding {
   return {
     id: String(finding.id),
     prId,
     severity: normalizeSeverity(finding.severity),
-    category: 'quality',
+    category: toFindingCategory(finding.rule_id),
     title: finding.title,
     description: finding.description,
     file: finding.file_path || 'n/a',

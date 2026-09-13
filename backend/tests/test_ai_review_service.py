@@ -5,14 +5,28 @@ from urllib.error import HTTPError
 
 from app.services import ai_review_service
 from app.services.ai_review_service import (
+    AI_RULE_GUIDANCE,
+    AI_RULE_IDS,
     AIReviewFinding,
     OpenAICompatibleProvider,
+    _build_prompt,
     get_configured_provider,
     get_provider_metadata,
     review_with_ai,
     to_persisted_findings,
 )
 from tests.factories import FakeProvider, make_analysis_context, make_changed_file
+
+
+def test_every_ai_rule_id_has_guidance_and_is_offered_in_the_prompt():
+    # Guards against AI_RULE_IDS gaining a new rule id without the model ever
+    # being told what it means or that it's a valid choice.
+    for rule_id in AI_RULE_IDS:
+        assert rule_id in AI_RULE_GUIDANCE
+
+    prompt = _build_prompt(_simple_context())
+    for rule_id in AI_RULE_IDS:
+        assert rule_id in prompt
 
 
 class _FakeHTTPResponse:
@@ -83,6 +97,26 @@ def test_review_with_ai_normalizes_valid_finding():
     assert finding.file_path == "app.py"
     assert finding.line_number == 2
     assert finding.confidence == 0.85
+
+
+@pytest.mark.parametrize(
+    "rule_id",
+    [
+        "AI_BUG",
+        "AI_SECURITY",
+        "AI_CORRECTNESS",
+        "AI_MAINTAINABILITY",
+        "AI_PERFORMANCE",
+        "AI_ARCHITECTURE",
+    ],
+)
+def test_review_with_ai_accepts_every_known_rule_id(rule_id):
+    raw = _valid_raw_finding(rule_id=rule_id)
+
+    findings = review_with_ai(_simple_context(), provider=FakeProvider(raw))
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == rule_id
 
 
 def test_review_with_ai_accepts_finding_with_no_file_or_line():

@@ -16,7 +16,7 @@ Two things motivated the design:
 - **GitHub sync** — imports a repository's metadata, pull requests, changed files, and unified diffs from the GitHub API. Synchronization is idempotent (matched by GitHub identity / PR number / filename), so re-running it updates existing rows instead of duplicating them.
 - **Two-stage analysis pipeline**, triggered per pull request:
   - A **deterministic rule engine** always runs — no API key required. It flags added `TODO`/`FIXME` comments, debug statements (`print`, `console.log`, `pdb.set_trace`, `debugger`), very large single-file additions, and source changes with no corresponding test file changes.
-  - An **LLM reviewer** runs in addition, only if an OpenAI-compatible provider is configured. It's given only the persisted diff (never a wider prompt), asked to return structured JSON, and every returned finding is grounded against the diff (see "Why," above) before being merged with the rule-engine's findings and deduplicated against them. If no provider is configured, or the call fails, the analysis still completes with the deterministic findings and an honest `ai_status` of `skipped` or `unavailable` — never a fabricated result.
+  - An **LLM reviewer** runs in addition, only if an OpenAI-compatible provider is configured. It's given only the persisted diff (never a wider prompt), asked to return structured JSON, and every returned finding is grounded against the diff (see "Why," above) before being merged with the rule-engine's findings and deduplicated against them. If no provider is configured, or the call fails, the analysis still completes with the deterministic findings and an honest `ai_status` of `skipped` or `unavailable` — never a fabricated result. Findings are classified into one of six categories the model is given explicit guidance on: bugs, security, correctness, maintainability, performance, and architecture.
 - **GitHub review publishing** — one real PR review per analysis run (`POST /analysis/{id}/publish`), with a native inline comment per finding that has a file and line, and a summary comment for anything else. It always posts with the neutral `COMMENT` event; it never approves or requests changes. Publishing is guarded against re-entrancy with an atomic claim on the run's status, and against staleness — if the PR has new commits since the analysis ran, publishing is refused until the PR is re-analyzed.
 - **Analysis comparison** — diffing two analysis runs on the same PR to show which findings are new, resolved, or persisted between them.
 - **Finding lifecycle** — findings can be marked open, resolved, or dismissed from the UI.
@@ -27,7 +27,7 @@ Two things motivated the design:
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
 - There's no authentication or multi-user system — it's a single-tenant workspace.
-- Frontend test coverage is still thin — 70 tests over mappers, the dashboard cards, the diff viewer, the findings list, the analysis comparison/progress views, and the PR list item and publish button, versus 119 on the backend. Page-level components (repository pages, the PR review workspace page itself) are still untested.
+- Frontend test coverage is still thin — 80 tests over mappers, the dashboard cards, the diff viewer, the findings list, the analysis comparison/progress views, and the PR list item and publish button, versus 126 on the backend. Page-level components (repository pages, the PR review workspace page itself) are still untested.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -138,14 +138,14 @@ All routes are under `/api/v1`.
 
 ```bash
 cd backend
-pytest          # 119 tests, ~2s, no real network calls
+pytest          # 126 tests, ~2s, no real network calls
 ```
 
 Every backend test that would otherwise hit GitHub or an LLM provider uses a fake client (`tests/factories.py`) instead — the suite is fully deterministic and safe to run without credentials.
 
 ```bash
 cd frontend
-npm test             # vitest run — 70 tests, jsdom, no real network calls
+npm test             # vitest run — 80 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
@@ -163,7 +163,7 @@ backend/
     models/          # SQLAlchemy ORM models
     schemas/         # Pydantic request/response contracts
   migrations/        # Alembic revision history
-  tests/             # 119 tests, fakes for GitHub and the LLM provider
+  tests/             # 126 tests, fakes for GitHub and the LLM provider
 
 frontend/
   src/
