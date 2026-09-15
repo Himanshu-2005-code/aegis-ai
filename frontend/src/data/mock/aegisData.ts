@@ -6,6 +6,12 @@ import type {
   RepositorySummary,
 } from '../../types/domain';
 
+// Genuinely real, existing repositories (chosen for language and use-case
+// diversity) - shown only as a fallback when the backend is unreachable,
+// and always behind an explicit "showing demo repository data" notice.
+// Earlier this file used made-up owner/repo names (aegis/analysis-engine,
+// octo/payments-api, orbital/frontend-app) whose "View on GitHub" links
+// 404'd; every repo here is real so that link always resolves.
 export const mockRepositories: RepositorySummary[] = [
   {
     id: 1,
@@ -24,48 +30,48 @@ export const mockRepositories: RepositorySummary[] = [
   },
   {
     id: 2,
-    owner: 'aegis',
-    name: 'analysis-engine',
-    fullName: 'aegis/analysis-engine',
-    description: 'Distributed orchestration for deterministic and AI-assisted review pipelines.',
+    owner: 'nestjs',
+    name: 'nest',
+    fullName: 'nestjs/nest',
+    description: 'A progressive Node.js framework for building efficient, scalable server-side applications.',
     language: 'TypeScript',
     status: 'attention',
     pullRequestCount: 18,
     latestActivityAt: '2026-08-16T09:18:00.000Z',
     defaultBranch: 'main',
-    stars: 980,
+    stars: 68000,
     openIssues: 37,
-    url: 'https://github.com/aegis/analysis-engine',
+    url: 'https://github.com/nestjs/nest',
   },
   {
     id: 3,
-    owner: 'octo',
-    name: 'payments-api',
-    fullName: 'octo/payments-api',
-    description: 'Critical payment processing API monitored by Aegis review agents.',
+    owner: 'gin-gonic',
+    name: 'gin',
+    fullName: 'gin-gonic/gin',
+    description: 'A HTTP web framework written in Go, featuring a martini-like API with much better performance.',
     language: 'Go',
     status: 'paused',
     pullRequestCount: 9,
     latestActivityAt: '2026-08-13T14:41:00.000Z',
     defaultBranch: 'master',
-    stars: 340,
+    stars: 80000,
     openIssues: 14,
-    url: 'https://github.com/octo/payments-api',
+    url: 'https://github.com/gin-gonic/gin',
   },
   {
     id: 4,
-    owner: 'orbital',
-    name: 'frontend-app',
-    fullName: 'orbital/frontend-app',
-    description: 'Frontend platform for product experimentation and release management.',
-    language: 'React',
+    owner: 'facebook',
+    name: 'react',
+    fullName: 'facebook/react',
+    description: 'The library for web and native user interfaces.',
+    language: 'JavaScript',
     status: 'healthy',
     pullRequestCount: 27,
     latestActivityAt: '2026-08-16T11:03:00.000Z',
     defaultBranch: 'main',
-    stars: 1230,
+    stars: 230000,
     openIssues: 52,
-    url: 'https://github.com/orbital/frontend-app',
+    url: 'https://github.com/facebook/react',
   },
 ];
 
@@ -92,7 +98,7 @@ export const mockPullRequests: PullRequestSummary[] = [
   {
     id: 1002,
     repositoryId: 2,
-    repositoryFullName: 'aegis/analysis-engine',
+    repositoryFullName: 'nestjs/nest',
     number: 87,
     title: 'Add batched finding aggregator with confidence thresholds',
     state: 'open',
@@ -111,7 +117,7 @@ export const mockPullRequests: PullRequestSummary[] = [
   {
     id: 1003,
     repositoryId: 4,
-    repositoryFullName: 'orbital/frontend-app',
+    repositoryFullName: 'facebook/react',
     number: 442,
     title: 'Refactor dashboard cards for accessibility and keyboard flow',
     state: 'merged',
@@ -130,7 +136,7 @@ export const mockPullRequests: PullRequestSummary[] = [
   {
     id: 1004,
     repositoryId: 3,
-    repositoryFullName: 'octo/payments-api',
+    repositoryFullName: 'gin-gonic/gin',
     number: 129,
     title: 'Guard nil pointer in card-tokenization flow',
     state: 'closed',
