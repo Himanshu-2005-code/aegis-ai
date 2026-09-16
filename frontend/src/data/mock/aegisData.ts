@@ -258,10 +258,10 @@ export const mockAnalysisStages: AnalysisStage[] = [
   },
   {
     id: 'agents',
-    label: 'Running agents',
+    label: 'Rule engine + AI review',
     status: 'pending',
     progress: 32,
-    detail: 'Security and performance agents are in flight',
+    detail: 'Deterministic rule checks and the optional AI reviewer are running',
   },
   {
     id: 'findings',
