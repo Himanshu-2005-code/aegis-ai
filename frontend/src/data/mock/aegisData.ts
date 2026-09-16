@@ -154,6 +154,13 @@ export const mockPullRequests: PullRequestSummary[] = [
   },
 ];
 
+// agent/ruleId here match the real two-value taxonomy from toFinding() in
+// lib/api/mappers.ts ('AI Reviewer' or 'Deterministic Rule Engine') and the
+// real AI_* rule ids from backend/app/services/ai_review_service.py. This
+// previously invented four fictional per-category agents (Security Agent,
+// Bug Detection Agent, Architecture Agent, Performance Agent), implying a
+// multi-agent system the product doesn't have - the same inaccuracy already
+// corrected on the landing page.
 export const mockFindings: Finding[] = [
   {
     id: 'f-1',
@@ -164,7 +171,8 @@ export const mockFindings: Finding[] = [
     description: 'A redirect URL from response headers is trusted before domain normalization occurs.',
     file: 'requests/sessions.py',
     line: 219,
-    agent: 'Security Agent',
+    ruleId: 'AI_SECURITY',
+    agent: 'AI Reviewer',
     confidence: 0.86,
     status: 'open',
   },
@@ -177,7 +185,8 @@ export const mockFindings: Finding[] = [
     description: 'Mutable cookie jar is reused between retry attempts without isolation.',
     file: 'requests/adapters.py',
     line: 143,
-    agent: 'Bug Detection Agent',
+    ruleId: 'AI_BUG',
+    agent: 'AI Reviewer',
     confidence: 0.79,
     status: 'open',
   },
@@ -190,7 +199,8 @@ export const mockFindings: Finding[] = [
     description: 'Cross-run leakage is possible when workers restart and replay queue messages.',
     file: 'src/orchestrator/aggregate.ts',
     line: 88,
-    agent: 'Architecture Agent',
+    ruleId: 'AI_ARCHITECTURE',
+    agent: 'AI Reviewer',
     confidence: 0.82,
     status: 'open',
   },
@@ -203,7 +213,8 @@ export const mockFindings: Finding[] = [
     description: 'A loop invokes persistence fetch per finding instead of batched fetch.',
     file: 'src/finding/service.ts',
     line: 172,
-    agent: 'Performance Agent',
+    ruleId: 'AI_PERFORMANCE',
+    agent: 'AI Reviewer',
     confidence: 0.77,
     status: 'open',
   },
@@ -216,7 +227,8 @@ export const mockFindings: Finding[] = [
     description: 'When token metadata is absent, parser assumes pointer is initialized.',
     file: 'internal/tokenizer/parser.go',
     line: 67,
-    agent: 'Bug Detection Agent',
+    ruleId: 'AI_BUG',
+    agent: 'AI Reviewer',
     confidence: 0.93,
     status: 'open',
   },
@@ -246,10 +258,10 @@ export const mockAnalysisStages: AnalysisStage[] = [
   },
   {
     id: 'agents',
-    label: 'Running agents',
+    label: 'Rule engine + AI review',
     status: 'pending',
     progress: 32,
-    detail: 'Security and performance agents are in flight',
+    detail: 'Deterministic rule checks and the optional AI reviewer are running',
   },
   {
     id: 'findings',
