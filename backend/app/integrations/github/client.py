@@ -101,8 +101,15 @@ class GitHubClient:
             raise GitHubMalformedResponseError("GitHub repository response is missing required metadata") from exc
 
     def get_pull_requests(self, owner: str, name: str) -> list[GitHubPullRequest]:
+        # Deliberately "open" rather than "all": Aegis reviews active pull
+        # requests, not a repository's entire PR history. On a large, active
+        # repository (thousands of closed/merged PRs), "all" pagination plus
+        # a follow-up changed-files call per PR (see synchronize_repository)
+        # could require thousands of GitHub API calls for a single sync -
+        # enough to exhaust even an authenticated rate limit, and it always
+        # exhausted the unauthenticated 60/hour limit almost immediately.
         return [self._to_pull_request(item) for item in self._get_paginated_list(
-            f"/repos/{owner}/{name}/pulls", {"state": "all"}, "pull request"
+            f"/repos/{owner}/{name}/pulls", {"state": "open"}, "pull request"
         )]
 
     def get_pull_request(
