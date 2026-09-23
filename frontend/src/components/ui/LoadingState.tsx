@@ -11,9 +11,12 @@ export default function LoadingState({ label = 'Loading', className }: LoadingSt
     <div
       role="status"
       aria-live="polite"
-      className={cn('inline-flex items-center gap-2 text-sm text-[var(--aegis-muted)]', className)}
+      className={cn('inline-flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.14em] text-[var(--aegis-muted)]', className)}
     >
-      <span className="inline-block h-2 w-2 animate-pulse rounded-full motion-reduce:animate-none bg-[var(--aegis-accent)]" aria-hidden="true" />
+      <span className="relative inline-flex h-2.5 w-2.5" aria-hidden="true">
+        <span className="animate-radar-ping absolute inline-flex h-full w-full rounded-full bg-[var(--aegis-accent)]" />
+        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--aegis-accent)]" />
+      </span>
       <span>{label}</span>
     </div>
   );

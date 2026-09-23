@@ -1,31 +1,32 @@
 /* Aegis Design Tokens - CSS variables for theming and consistent usage.
  *
- * Palette: a warm near-black "ink" ground with a single decisive amber
- * accent, standing in for the highlighter mark a reviewer leaves on a
- * diff. Deliberately not the cyan/violet duo-gradient common to generic
- * AI-product templates - one accent hue, used sparingly. */
+ * Palette: a tactical battle-royale HUD. Gunmetal near-black ground, a
+ * high-visibility "airdrop" yellow as the primary accent, blaze orange as
+ * the secondary, and a radar green reserved for live/online signals. */
 :root{
   /* Color tokens */
-  --aegis-bg: #0a0908;
-  --aegis-surface: #131110;
-  --aegis-surface-2: #1c1916;
-  --aegis-border: rgba(237, 231, 221, 0.12);
-  --aegis-border-strong: rgba(237, 231, 221, 0.24);
+  --aegis-bg: #07090a;
+  --aegis-surface: #0d1113;
+  --aegis-surface-2: #131a1d;
+  --aegis-border: rgba(214, 232, 222, 0.1);
+  --aegis-border-strong: rgba(214, 232, 222, 0.22);
 
-  --aegis-accent: #e8a33d;
-  --aegis-accent-2: #c97a2b;
-  --aegis-muted: #96897a;
-  --aegis-text: #ede7dd;
+  --aegis-accent: #ffb81c;
+  --aegis-accent-2: #ff6a1a;
+  --aegis-muted: #85968f;
+  --aegis-text: #e6efe9;
+  --aegis-radar: #7dff6a;
+  --aegis-glow: 0 0 24px -6px rgba(255, 184, 28, 0.55);
 
   /* Semantic */
-  --success: #7fa87a;
-  --warning: #e8a33d;
-  --danger: #c1553d;
+  --success: #7dff6a;
+  --warning: #ffb81c;
+  --danger: #ff4d3d;
 
   /* Elevation */
   --elevation-0: transparent;
-  --elevation-1: rgba(237, 231, 221, 0.02);
-  --elevation-2: rgba(237, 231, 221, 0.04);
+  --elevation-1: rgba(214, 232, 222, 0.02);
+  --elevation-2: rgba(214, 232, 222, 0.04);
 
   /* Spacing scale (rem) */
   --space-1: 0.25rem;
@@ -34,16 +35,16 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
 
-  /* Radii - sharp and structural rather than soft/pill-shaped */
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* Radii - hard-edged, military-hardware geometry */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 6px;
 
-  /* Typography - a serif display face for editorial weight on headings,
-   * a technical grotesk for UI text, and a distinct monospace for code
-   * and diffs (never the same font twice in the same context). */
-  --font-sans: var(--font-grotesk), 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
-  --font-display: var(--font-fraunces), Fraunces, Georgia, 'Times New Roman', serif;
+  /* Typography - a condensed stencil-style display face for headings,
+   * a squared-off technical face for UI text, and a distinct monospace
+   * for code and diffs. */
+  --font-sans: var(--font-rajdhani), 'Rajdhani', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  --font-display: var(--font-teko), Teko, Impact, 'Arial Narrow', sans-serif;
   --font-mono: var(--font-jbmono), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', 'Courier New', monospace;
 
   --text-hero: 2.25rem; /* 36px */

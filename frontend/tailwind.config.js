@@ -10,17 +10,19 @@ module.exports = {
     extend: {
       colors: {
         aegis: {
-          bg: '#0a0908',
-          surface: '#131110',
-          surface2: '#1c1916',
-          glass: 'rgba(237,231,221,0.04)',
-          accent: '#e8a33d',
-          accent2: '#c97a2b'
+          bg: '#07090a',
+          surface: '#0d1113',
+          surface2: '#131a1d',
+          glass: 'rgba(214,232,222,0.04)',
+          accent: '#ffb81c',
+          accent2: '#ff6a1a',
+          radar: '#7dff6a'
         },
-        // Warm off-white used in place of pure `white` for borders, hairline
-        // backgrounds, and full-opacity text - keeps neutral surfaces tinted
-        // to match the ink-and-paper palette instead of reading cool/blue.
-        paper: '#ede7dd'
+        danger: '#ff4d3d',
+        // Faintly green-tinted off-white used in place of pure `white` for
+        // borders, hairline backgrounds, and full-opacity text - keeps
+        // neutral surfaces matched to the gunmetal HUD palette.
+        paper: '#e6efe9'
       }
     }
   },

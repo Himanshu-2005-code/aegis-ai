@@ -29,10 +29,10 @@ export default function DiffViewer({ files = defaultFiles }: DiffViewerProps) {
     <Card>
       <CardHeader className="flex items-center justify-between gap-3">
         <CardTitle>Diff Viewer</CardTitle>
-        <span className="text-xs text-[var(--aegis-muted)]">{files.length} files</span>
+        <span className="hud-label">{files.length} files</span>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-3">
+        <div className="stagger grid gap-3">
           {files.length === 0 ? (
             <p className="text-sm text-[var(--aegis-muted)]">No diff content available for this review.</p>
           ) : (
@@ -41,12 +41,20 @@ export default function DiffViewer({ files = defaultFiles }: DiffViewerProps) {
               const isExpanded = expandedFileIds[file.id] ?? true;
 
               return (
-                <div key={file.id} className="overflow-hidden rounded-md border border-paper/10 bg-black/20">
+                <div
+                  key={file.id}
+                  className={[
+                    'overflow-hidden border bg-black/30 transition-colors',
+                    isSelected ? 'border-aegis-accent/40' : 'border-paper/10 hover:border-paper/25',
+                  ].join(' ')}
+                >
                   <button
                     type="button"
                     className={[
-                      'flex w-full items-center justify-between gap-3 bg-paper/[0.02] px-3 py-2 text-left transition-colors',
-                      isSelected ? 'border-b border-paper/10' : '',
+                      'flex w-full items-center justify-between gap-3 border-l-2 px-3 py-2 text-left transition-colors',
+                      isSelected
+                        ? 'border-b border-b-paper/10 border-l-aegis-accent bg-aegis-accent/[0.06]'
+                        : 'border-l-transparent bg-paper/[0.02] hover:bg-paper/[0.04]',
                     ].join(' ')}
                     onClick={() => {
                       setSelectedFileId(file.id);
@@ -57,8 +65,8 @@ export default function DiffViewer({ files = defaultFiles }: DiffViewerProps) {
                     }}
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-[var(--aegis-text)]">{file.path}</p>
-                      <p className="text-[11px] text-[var(--aegis-muted)]">
+                      <p className="truncate font-mono text-xs text-[var(--aegis-text)]">{file.path}</p>
+                      <p className="font-mono text-[11px] text-[var(--aegis-muted)]">
                         +{file.additions} · -{file.deletions}
                       </p>
                     </div>
@@ -78,15 +86,15 @@ export default function DiffViewer({ files = defaultFiles }: DiffViewerProps) {
                   </button>
 
                   {isExpanded && isSelected ? (
-                    <div className="overflow-x-auto">
+                    <div className="animate-rise overflow-x-auto">
                       <pre className="min-w-full divide-y divide-paper/5 font-mono text-[11px] leading-6 text-[var(--aegis-text)]">
                         {file.lines.map((line, index) => {
                           const lineStyle =
                             line.type === 'added'
-                              ? 'bg-emerald-500/10 text-emerald-200'
+                              ? 'border-l-2 border-aegis-radar bg-aegis-radar/[0.08] text-green-100'
                               : line.type === 'removed'
-                                ? 'bg-rose-500/10 text-rose-200'
-                                : 'text-[var(--aegis-muted)]';
+                                ? 'border-l-2 border-danger bg-danger/[0.08] text-red-100'
+                                : 'border-l-2 border-transparent text-[var(--aegis-muted)]';
 
                           return (
                             <div key={`${file.id}-${index}`} className={['flex', lineStyle].join(' ')}>

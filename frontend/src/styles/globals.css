@@ -33,6 +33,7 @@ body {
 
 /* Headings */
 .h-hero { font-size: var(--text-hero); line-height: 1.05; font-weight: 600; font-family: var(--font-display); }
+.font-display { letter-spacing: 0.02em; }
 .h-lg { font-size: var(--text-lg); font-weight: 600; }
 
 /* Solid, high-contrast focus ring - no blur/glow */
@@ -41,8 +42,7 @@ body {
   outline-offset: 2px;
 }
 
-/* A fine structural grid, not a decorative blurred one - reads as graph
- * paper / schematic rather than an ambient glow effect. */
+/* A tactical map grid that fades toward the fold. */
 .aegis-grid {
   background-image:
     linear-gradient(to right, var(--aegis-border) 1px, transparent 1px),
@@ -51,8 +51,203 @@ body {
   mask-image: linear-gradient(to bottom, black, transparent 85%);
 }
 
+::selection {
+  background: var(--aegis-accent);
+  color: #0b0b0b;
+}
+
+/* ---------------------------------------------------------------------
+ * Tactical HUD kit
+ * ------------------------------------------------------------------- */
+
+/* Corner brackets drawn on any panel - the "targeting reticle" frame. */
+.hud-frame {
+  position: relative;
+  isolation: isolate;
+}
+.hud-frame::before,
+.hud-frame::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border-color: var(--aegis-accent);
+  opacity: 0.55;
+  transition: opacity 200ms ease, width 200ms ease, height 200ms ease;
+  z-index: 1;
+}
+.hud-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+.hud-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+}
+.hud-frame:hover::before,
+.hud-frame:hover::after {
+  opacity: 1;
+  width: 20px;
+  height: 20px;
+}
+
+/* Angled "cut corner" silhouette for chips and small tags. */
+.hud-chip {
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+/* Stencil heading treatment. */
+.hud-title {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 0.95;
+}
+
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--aegis-muted);
+}
+
+.text-glow {
+  text-shadow: 0 0 18px rgba(255, 184, 28, 0.45);
+}
+
+.text-gradient-loot {
+  background: linear-gradient(95deg, #ffe27a 0%, var(--aegis-accent) 40%, var(--aegis-accent-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* CRT scanline overlay. */
+.hud-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.035) 0px,
+    rgba(255, 255, 255, 0.035) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Hazard stripes for dividers and accents. */
+.hud-hazard {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--aegis-accent) 0 8px,
+    transparent 8px 16px
+  );
+}
+
+/* Button sheen that sweeps across on hover. */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  pointer-events: none;
+}
+.btn-sheen:hover::after {
+  animation: sheen 700ms ease-out;
+}
+
+/* ---------------------------------------------------------------------
+ * Motion
+ * ------------------------------------------------------------------- */
+
+@keyframes sheen {
+  to { transform: translateX(120%) skewX(-20deg); }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes radar-sweep {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes radar-ping {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes scan-drop {
+  0% { transform: translateY(-10vh); }
+  100% { transform: translateY(110vh); }
+}
+
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.4; }
+  94% { opacity: 1; }
+  97% { opacity: 0.6; }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 184, 28, 0.0); }
+  50% { box-shadow: 0 0 22px -4px rgba(255, 184, 28, 0.6); }
+}
+
+@keyframes float-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -18px, 0); }
+}
+
+.animate-rise { animation: rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.animate-radar { animation: radar-sweep 4s linear infinite; }
+.animate-radar-ping { animation: radar-ping 1.8s ease-out infinite; }
+.animate-scan-drop { animation: scan-drop 7s linear infinite; }
+.animate-ticker { animation: ticker 32s linear infinite; }
+.animate-flicker { animation: flicker 5s linear infinite; }
+.animate-glow-pulse { animation: glow-pulse 2.6s ease-in-out infinite; }
+.animate-float { animation: float-drift 6s ease-in-out infinite; }
+
+/* Staggered entrance for direct children of a container. */
+.stagger > * { animation: rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.stagger > *:nth-child(1) { animation-delay: 40ms; }
+.stagger > *:nth-child(2) { animation-delay: 110ms; }
+.stagger > *:nth-child(3) { animation-delay: 180ms; }
+.stagger > *:nth-child(4) { animation-delay: 250ms; }
+.stagger > *:nth-child(5) { animation-delay: 320ms; }
+.stagger > *:nth-child(6) { animation-delay: 390ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 450ms; }
+
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+  }
+  .animate-rise,
+  .animate-radar,
+  .animate-radar-ping,
+  .animate-scan-drop,
+  .animate-ticker,
+  .animate-flicker,
+  .animate-glow-pulse,
+  .animate-float,
+  .stagger > *,
+  .btn-sheen:hover::after {
+    animation: none !important;
   }
 }

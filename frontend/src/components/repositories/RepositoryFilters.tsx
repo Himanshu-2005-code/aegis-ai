@@ -21,7 +21,7 @@ export default function RepositoryFilters({
   onReset,
 }: RepositoryFiltersProps) {
   return (
-    <div className="grid gap-3 rounded-[var(--radius-md)] border border-paper/10 bg-[var(--aegis-surface-2)]/70 p-4 md:grid-cols-[1fr_auto_auto]">
+    <div className="grid gap-3 rounded-[var(--radius-md)] border border-paper/10 bg-aegis-surface2/70 p-4 md:grid-cols-[1fr_auto_auto]">
       <label className="text-sm text-[var(--aegis-muted)]">
         Search repositories
         <input

@@ -31,29 +31,35 @@ export default function AnalysisProgress({ stages }: AnalysisProgressProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <div className="mb-2 flex items-center justify-between text-xs text-[var(--aegis-muted)]">
-            <span>Current stage</span>
-            <span>{currentStage?.label ?? 'Queued'}</span>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="hud-label">Current stage</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-aegis-accent">
+              {currentStage?.label ?? 'Queued'}
+            </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-paper/5">
+          <div className="relative h-3 overflow-hidden border border-paper/10 bg-paper/5">
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,var(--aegis-accent),var(--aegis-accent-2))]"
+              className="h-full bg-[linear-gradient(90deg,var(--aegis-accent),var(--aegis-accent-2))] shadow-[var(--aegis-glow)] transition-[width] duration-700 ease-out"
               style={{ width: `${averageProgress}%` }}
             />
+            <div aria-hidden="true" className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_10px,rgba(7,9,10,0.6)_10px_12px)]" />
           </div>
         </div>
 
-        <div className="space-y-3">
+        <div className="stagger space-y-3">
           {stages.map((stage) => (
             <div
               key={stage.id}
-              className="flex items-start gap-3 rounded-md border border-paper/10 bg-paper/[0.02] p-3"
+              className={[
+                'flex items-start gap-3 border bg-paper/[0.02] p-3',
+                stage.status === 'running' ? 'border-aegis-accent/40' : 'border-paper/10',
+              ].join(' ')}
             >
               <span
                 className={[
                   'mt-1 inline-block h-2.5 w-2.5 rounded-full',
-                  stage.status === 'completed' && 'bg-emerald-400',
-                  stage.status === 'running' && 'bg-[var(--aegis-accent)]',
+                  stage.status === 'completed' && 'bg-aegis-radar',
+                  stage.status === 'running' && 'animate-glow-pulse bg-[var(--aegis-accent)]',
                   stage.status === 'pending' && 'bg-zinc-500',
                 ].join(' ')}
                 aria-hidden="true"
@@ -64,9 +70,12 @@ export default function AnalysisProgress({ stages }: AnalysisProgressProps) {
                   <Badge tone={statusToneMap[stage.status]}>{stage.status}</Badge>
                 </div>
                 <p className="mt-1 text-xs text-[var(--aegis-muted)]">{stage.detail}</p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper/5">
+                <div className="mt-2 h-1.5 overflow-hidden bg-paper/5">
                   <div
-                    className="h-full rounded-full bg-paper/20"
+                    className={[
+                      'h-full transition-[width] duration-700 ease-out',
+                      stage.status === 'completed' ? 'bg-aegis-radar/60' : stage.status === 'running' ? 'bg-aegis-accent' : 'bg-paper/20',
+                    ].join(' ')}
                     style={{ width: `${stage.progress}%` }}
                   />
                 </div>
