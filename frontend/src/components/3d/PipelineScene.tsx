@@ -19,7 +19,7 @@ export const PIPELINE_STAGES = [
 
 // A single warm-amber gradient rather than a rainbow of unrelated hues -
 // each stage is a step along one accent, not a different "brand color".
-const NODE_COLORS = ['#f2c879', '#edb95e', '#e8a33d', '#d98f34', '#c97a2b', '#b96a24', '#a85a1d'];
+const NODE_COLORS = ['#ffe27a', '#ffd24a', '#ffb81c', '#ff9f1a', '#ff851a', '#ff6a1a', '#ff4d3d'];
 const SPACING = 1.6;
 
 function nodePosition(index: number, count: number): [number, number, number] {
@@ -70,7 +70,7 @@ function PipelineConnections({ count }: { count: number }) {
         return (
           <mesh key={i} position={mid} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.015, 0.015, length, 8]} />
-            <meshBasicMaterial color="#c97a2b" transparent opacity={0.4} />
+            <meshBasicMaterial color="#ff6a1a" transparent opacity={0.4} />
           </mesh>
         );
       })}

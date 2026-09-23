@@ -1,16 +1,18 @@
 import '../styles/globals.css';
 import { ReactNode } from 'react';
-import { Fraunces, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { JetBrains_Mono, Rajdhani, Teko } from 'next/font/google';
 
-const spaceGrotesk = Space_Grotesk({
+const rajdhani = Rajdhani({
   subsets: ['latin'],
-  variable: '--font-grotesk',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-rajdhani',
   display: 'swap',
 });
 
-const fraunces = Fraunces({
+const teko = Teko({
   subsets: ['latin'],
-  variable: '--font-fraunces',
+  weight: ['400', '500', '600'],
+  variable: '--font-teko',
   display: 'swap',
 });
 
@@ -28,7 +30,7 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${fraunces.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${rajdhani.variable} ${teko.variable} ${jetbrainsMono.variable}`}>
       <body className="bg-aegis-surface text-[var(--aegis-text)] antialiased">
         {children}
       </body>

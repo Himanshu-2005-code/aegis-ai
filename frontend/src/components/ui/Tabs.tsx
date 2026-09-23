@@ -19,7 +19,7 @@ export default function Tabs({ items, value, onChange, className }: TabsProps) {
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-paper/10 bg-[var(--aegis-surface-2)]/80 p-1',
+        'inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-paper/10 bg-aegis-surface2/80 p-1',
         className
       )}
       role="tablist"
