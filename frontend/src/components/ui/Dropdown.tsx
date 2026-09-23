@@ -53,17 +53,29 @@ export default function Dropdown({ trigger, items, align = 'right' }: DropdownPr
     };
   }, [isOpen]);
 
+  const toggle = () => setIsOpen((prev) => !prev);
+  const triggerProps = { onClick: toggle, 'aria-haspopup': 'menu' as const, 'aria-expanded': isOpen };
+
+  // A button trigger (a <Button> component or a native <button>) receives
+  // the toggle props directly - wrapping it in another <button> would nest
+  // buttons, which is invalid HTML and makes the server markup fail to
+  // hydrate. Anything else (text, a <span> icon) is wrapped in a button so
+  // it stays keyboard-focusable.
+  const isButtonTrigger =
+    React.isValidElement<React.HTMLAttributes<HTMLElement>>(trigger) &&
+    (typeof trigger.type !== 'string' || trigger.type === 'button');
+
+  const triggerNode = isButtonTrigger ? (
+    React.cloneElement(trigger as React.ReactElement<React.HTMLAttributes<HTMLElement>>, triggerProps)
+  ) : (
+    <button type="button" className="inline-flex" {...triggerProps}>
+      {trigger}
+    </button>
+  );
+
   return (
     <div ref={containerRef} className="relative inline-block text-left">
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        className="inline-flex"
-      >
-        {trigger}
-      </button>
+      {triggerNode}
       {isOpen ? (
         <div
           role="menu"
