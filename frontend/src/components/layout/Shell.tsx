@@ -46,8 +46,10 @@ function isRouteActive(pathname: string, href: string): boolean {
   if (href === '/dashboard') {
     return pathname === '/dashboard';
   }
-  if (href === '/pull-requests' && pathname.includes('/pulls/')) {
-    return true;
+  // A PR detail page lives under /repositories/[id]/pulls/, but it belongs
+  // to the Pull Requests section, not Repositories.
+  if (pathname.includes('/pulls/')) {
+    return href === '/pull-requests';
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }

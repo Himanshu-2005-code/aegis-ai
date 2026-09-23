@@ -16,6 +16,15 @@ const severityTone: Record<Severity, 'danger' | 'warning' | 'info'> = {
   info: 'info',
 };
 
+// Left-edge "threat level" stripe per severity.
+const severityStripe: Record<Severity, string> = {
+  critical: 'border-l-danger shadow-[inset_4px_0_16px_-8px_rgba(255,77,61,0.7)]',
+  high: 'border-l-danger',
+  medium: 'border-l-aegis-accent2',
+  low: 'border-l-aegis-accent',
+  info: 'border-l-paper/30',
+};
+
 const statusTone: Record<FindingStatus, 'default' | 'success' | 'warning'> = {
   open: 'default',
   resolved: 'success',
@@ -77,7 +86,7 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
       <CardHeader className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <CardTitle>Findings</CardTitle>
-          <span className="text-xs text-[var(--aegis-muted)]">{filteredFindings.length} visible</span>
+          <span className="hud-label">{filteredFindings.length} visible</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {severityOrder.map((option) => (
@@ -85,10 +94,10 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
               key={option}
               type="button"
               className={[
-                'rounded-[var(--radius-sm)] border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                'hud-chip border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors',
                 severityFilter === option
-                  ? 'border-paper/20 bg-paper/[0.08] text-paper'
-                  : 'border-paper/10 bg-paper/[0.02] text-[var(--aegis-muted)] hover:border-paper/20 hover:text-paper',
+                  ? 'border-aegis-accent bg-aegis-accent text-[#120d02]'
+                  : 'border-paper/10 bg-paper/[0.02] text-[var(--aegis-muted)] hover:border-aegis-accent/50 hover:text-aegis-accent',
               ].join(' ')}
               onClick={() => setSeverityFilter(option)}
             >
@@ -97,12 +106,12 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-xs text-[var(--aegis-muted)]">
+        <label className="hud-label flex items-center gap-2">
           File filter
           <select
             value={fileFilter}
             onChange={(event) => setFileFilter(event.target.value)}
-            className="rounded-md border border-paper/10 bg-[var(--aegis-surface)] px-2 py-1 text-[var(--aegis-text)]"
+            className="border border-paper/15 bg-[var(--aegis-surface)] px-2 py-1 font-sans text-xs normal-case tracking-normal text-[var(--aegis-text)] transition-colors hover:border-aegis-accent/50"
             aria-label="Filter findings by file"
           >
             <option value="all">All files</option>
@@ -114,16 +123,22 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
           </select>
         </label>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="stagger space-y-3">
         {filteredFindings.length === 0 ? (
           <p className="text-sm text-[var(--aegis-muted)]">No findings match the selected filters.</p>
         ) : (
           filteredFindings.map((finding) => (
-            <article key={finding.id} className="rounded-md border border-paper/10 bg-paper/[0.02] p-3">
+            <article
+              key={finding.id}
+              className={[
+                'border border-l-[3px] border-paper/10 bg-paper/[0.02] p-3 transition-colors hover:bg-paper/[0.04]',
+                severityStripe[finding.severity],
+              ].join(' ')}
+            >
               <div className="mb-2 flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-[var(--aegis-text)]">{finding.title}</p>
-                  <p className="mt-1 text-[11px] text-[var(--aegis-muted)]">
+                  <p className="text-sm font-bold text-[var(--aegis-text)]">{finding.title}</p>
+                  <p className="mt-1 font-mono text-[11px] text-[var(--aegis-muted)]">
                     {finding.file}{finding.line !== null ? `:${finding.line}` : ''} · {finding.ruleId ?? finding.category} · {finding.agent}
                   </p>
                 </div>
@@ -136,7 +151,15 @@ export default function FindingsList({ findings, onStatusChange }: FindingsListP
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--aegis-muted)]">
                   <span>{finding.ruleId ?? finding.category}</span>
-                  <span>Confidence {(finding.confidence * 100).toFixed(0)}%</span>
+                  <span className="inline-flex items-center gap-2">
+                    <span>Confidence {(finding.confidence * 100).toFixed(0)}%</span>
+                    <span aria-hidden="true" className="h-1 w-16 overflow-hidden bg-paper/10">
+                      <span
+                        className="block h-full bg-gradient-to-r from-aegis-accent2 to-aegis-accent"
+                        style={{ width: `${Math.round(finding.confidence * 100)}%` }}
+                      />
+                    </span>
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   {finding.status === 'open' ? (
