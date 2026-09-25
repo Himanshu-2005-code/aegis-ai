@@ -28,6 +28,11 @@ export const metadata = {
   description: 'Automated code-review platform for GitHub pull requests: a deterministic rule engine plus an optional, output-validated LLM reviewer.',
 };
 
+// Tints the mobile browser address bar to match the dark HUD background.
+export const viewport = {
+  themeColor: '#07090a',
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${rajdhani.variable} ${teko.variable} ${jetbrainsMono.variable}`}>
