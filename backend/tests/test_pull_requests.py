@@ -1,4 +1,6 @@
-from app.integrations.github.schemas import GitHubPullRequest, GitHubRepository
+from datetime import datetime, timezone
+
+from app.integrations.github.schemas import GitHubChangedFile, GitHubPullRequest, GitHubRepository
 from app.services import github as github_service
 from tests.factories import FakeGitHubClient
 
@@ -85,3 +87,37 @@ def test_import_github_pull_request(client, monkeypatch):
     prs = list_resp.json()
     assert isinstance(prs, list)
     assert any(p["number"] == 1 for p in prs)
+
+
+def test_import_closed_github_pull_request_is_ready_for_analysis(client, monkeypatch):
+    # Repository sync only covers open PRs, so importing by number is the only
+    # way in for a merged one - it must store everything analysis needs.
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    fake_client = FakeGitHubClient(
+        repository=_github_repository(),
+        live_pull_request=_github_pull_request(state="closed", created_at=now, updated_at=now),
+        files_by_number={
+            1: [
+                GitHubChangedFile(
+                    filename="app.py", status="modified", additions=3, deletions=0, changes=3,
+                    patch="@@ -0,0 +1,3 @@\n+line\n",
+                )
+            ]
+        },
+    )
+    monkeypatch.setattr(github_service, "GitHubClient", lambda: fake_client)
+
+    response = client.post("/api/v1/github/repositories/psf/requests/pulls/1/import")
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["state"] == "closed"
+    assert data["github_url"] == "https://github.com/psf/requests/pull/1"
+    assert fake_client.closed
+
+    diff = client.get(f"/api/v1/pulls/{data['id']}/diff")
+    assert diff.status_code == 200
+    assert [f["filename"] for f in diff.json()["files"]] == ["app.py"]
+
+    analysis = client.post(f"/api/v1/pulls/{data['id']}/analysis")
+    assert analysis.status_code == 201
