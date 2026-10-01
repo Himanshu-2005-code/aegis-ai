@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Index, Integer, String, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -15,6 +15,13 @@ class Repository(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Nullable deliberately: the app has no login yet, so every repository
+    # imported so far has no owner. Once auth is wired up, newly imported
+    # repositories get a user_id; existing rows stay unowned rather than
+    # being assigned to whoever happens to log in first.
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     github_id: Mapped[int | None] = mapped_column(Integer, unique=True, index=True, nullable=True)
     owner: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
@@ -36,3 +43,4 @@ class Repository(Base):
         back_populates="repository",
         cascade="all, delete-orphan",
     )
+    owner_user = relationship("User", back_populates="repositories")
