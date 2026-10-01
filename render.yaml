@@ -1,0 +1,33 @@
+# Render "Blueprint" config: connect this repo on render.com and it reads
+# this file to provision the backend automatically. Nothing here costs
+# anything or does anything until you actually connect a Render account to
+# this repo - it's just the deploy recipe.
+#
+# The frontend is deployed separately on Vercel (Next.js's own platform),
+# not through this file.
+services:
+  - type: web
+    name: aegis-ai-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    envVars:
+      # DATABASE_URL: point this at a managed Postgres instance (Render's
+      # own Postgres add-on, or an external one like Supabase/Neon).
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: LLM_PROVIDER
+        value: openai_compatible
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://api.openai.com/v1
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: DEBUG
+        value: "false"
