@@ -6,9 +6,9 @@ import Link from 'next/link';
 import Shell from '../../components/layout/Shell';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
-import LoadingState from '../../components/ui/LoadingState';
 import RepositoryCard from '../../components/repositories/RepositoryCard';
 import RepositoryFilters from '../../components/repositories/RepositoryFilters';
+import RepositoryListSkeleton from '../../components/repositories/RepositoryListSkeleton';
 import SectionHeader from '../../components/ui/SectionHeader';
 import { listPullRequests } from '../../lib/api/pullRequests';
 import { listRepositories } from '../../lib/api/repositories';
@@ -81,9 +81,7 @@ export default function RepositoriesPage() {
   if (loading) {
     return (
       <Shell title="Repositories" subtitle="Repository inventory, status, and latest analysis activity">
-        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
-          <LoadingState label="Loading repositories from the backend..." />
-        </div>
+        <RepositoryListSkeleton />
       </Shell>
     );
   }
@@ -124,7 +122,7 @@ export default function RepositoriesPage() {
             description="Try adjusting search text or status filters."
           />
         ) : (
-          <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <section className="stagger grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {filteredRepositories.map((repository) => (
               <RepositoryCard key={repository.id} repository={repository} />
             ))}

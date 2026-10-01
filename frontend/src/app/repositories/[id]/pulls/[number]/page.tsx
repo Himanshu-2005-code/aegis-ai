@@ -277,8 +277,8 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
 
         {activeTab === 'overview' ? (
           <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            <div className="space-y-6 xl:col-span-8">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="stagger space-y-6 xl:col-span-8">
+              <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <MetricCard label="Status" value={analysisRun?.status ?? 'queued'} />
                 <MetricCard label="Findings" value={totalFindings} />
                 <MetricCard label="Files analyzed" value={filesAnalyzed} />
@@ -355,7 +355,7 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
               ) : null}
             </div>
 
-            <aside className="space-y-6 xl:col-span-4">
+            <aside className="stagger space-y-6 xl:col-span-4">
               <Card>
                 <CardHeader>
                   <CardTitle>PR Details</CardTitle>

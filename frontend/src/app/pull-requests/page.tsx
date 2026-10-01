@@ -8,7 +8,7 @@ import MetricCard from '../../components/ui/MetricCard';
 import SectionHeader from '../../components/ui/SectionHeader';
 import Tabs from '../../components/ui/Tabs';
 import EmptyState from '../../components/ui/EmptyState';
-import LoadingState from '../../components/ui/LoadingState';
+import PullRequestListSkeleton from '../../components/pull-requests/PullRequestListSkeleton';
 import { listMockPullRequests } from '../../lib/data/mockAegisService';
 import { listRepositories } from '../../lib/api/repositories';
 import { listPullRequests } from '../../lib/api/pullRequests';
@@ -81,9 +81,7 @@ export default function PullRequestsPage() {
   if (loading) {
     return (
       <Shell title="Pull Requests" subtitle="Review queue, analysis status, and severity insights">
-        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
-          <LoadingState label="Loading pull requests from the Aegis backend..." />
-        </div>
+        <PullRequestListSkeleton />
       </Shell>
     );
   }
@@ -103,7 +101,7 @@ export default function PullRequestsPage() {
             {apiError}
           </div>
         ) : null}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-3">
           <MetricCard label="Pull Requests" value={filteredPullRequests.length} />
           <MetricCard label="Changed Files" value={totalChangedFiles} />
           <MetricCard label="High/Critical Findings" value={highOrCritical} />
@@ -124,7 +122,7 @@ export default function PullRequestsPage() {
             description="Switch tabs to inspect other pull request states."
           />
         ) : (
-          <div className="space-y-4">
+          <div className="stagger space-y-4">
             {filteredPullRequests.map((pullRequest) => (
               <PullRequestListItem key={pullRequest.id} pullRequest={pullRequest} />
             ))}

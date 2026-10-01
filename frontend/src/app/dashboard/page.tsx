@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react';
 
 import AnalysisActivityCard from '../../components/dashboard/AnalysisActivityCard';
 import DashboardMetrics from '../../components/dashboard/DashboardMetrics';
+import DashboardSkeleton from '../../components/dashboard/DashboardSkeleton';
 import QuickActionsCard from '../../components/dashboard/QuickActionsCard';
 import RecentActivityCard from '../../components/dashboard/RecentActivityCard';
 import RecentPullRequestsCard from '../../components/dashboard/RecentPullRequestsCard';
 import RepositorySnapshotCard from '../../components/dashboard/RepositorySnapshotCard';
 import Shell from '../../components/layout/Shell';
 import Button from '../../components/ui/Button';
-import LoadingState from '../../components/ui/LoadingState';
 import SectionHeader from '../../components/ui/SectionHeader';
 import { listMockPullRequests, listMockRepositories } from '../../lib/data/mockAegisService';
 import { listAnalysisRunsForPullRequest, listFindingsForPullRequest, listPullRequests } from '../../lib/api/pullRequests';
@@ -105,9 +105,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <Shell title="Overview / Dashboard" subtitle="Repository, pull-request, and analysis activity at a glance">
-        <div className="rounded-xl border border-paper/10 bg-paper/[0.02] p-6">
-          <LoadingState label="Loading workspace data from the Aegis backend..." />
-        </div>
+        <DashboardSkeleton />
       </Shell>
     );
   }
@@ -134,11 +132,11 @@ export default function DashboardPage() {
         ) : null}
         <DashboardMetrics repositories={repositories} pullRequests={pullRequests} findings={findings} />
         <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="space-y-6 xl:col-span-8">
+          <div className="stagger space-y-6 xl:col-span-8">
             <RecentPullRequestsCard pullRequests={pullRequests} />
             <RecentActivityCard repositories={repositories} pullRequests={pullRequests} />
           </div>
-          <aside className="space-y-6 xl:col-span-4">
+          <aside className="stagger space-y-6 xl:col-span-4">
             <RepositorySnapshotCard repositories={repositories} />
             <AnalysisActivityCard pullRequests={pullRequests} />
             <QuickActionsCard />
