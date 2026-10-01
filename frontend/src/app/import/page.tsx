@@ -141,7 +141,7 @@ export default function ImportPage() {
                     }
                   }}
                   placeholder="https://github.com/owner/repository"
-                  className="mt-1 w-full rounded-md border border-paper/10 bg-transparent px-3 py-2 text-sm text-[var(--aegis-text)] outline-none transition-colors focus:border-[var(--aegis-accent)]/50"
+                  className="mt-1 w-full rounded-md border border-paper/10 bg-transparent px-3 py-2 text-sm text-[var(--aegis-text)] outline-none transition-colors focus:border-aegis-accent/50"
                 />
               </label>
 

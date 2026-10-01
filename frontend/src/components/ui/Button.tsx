@@ -9,21 +9,25 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const baseClasses =
-  'inline-flex items-center justify-center font-medium rounded-[var(--radius-sm)] transition-colors duration-150 ease-out select-none ' +
+  'btn-sheen inline-flex items-center justify-center font-semibold uppercase tracking-[0.08em] rounded-[var(--radius-sm)] ' +
+  'transition-all duration-150 ease-out select-none active:translate-y-px ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--aegis-surface)]';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--aegis-accent)] text-[#1a1310] hover:bg-[var(--aegis-accent-2)] ' +
+    'bg-gradient-to-b from-[#ffd24a] to-[var(--aegis-accent)] text-[#120d02] ' +
+    'shadow-[inset_0_-2px_0_rgba(0,0,0,0.25),0_0_0_1px_rgba(255,184,28,0.4)] ' +
+    'hover:from-[var(--aegis-accent)] hover:to-[var(--aegis-accent-2)] hover:shadow-[var(--aegis-glow)] ' +
     'active:brightness-95 focus-visible:ring-[var(--aegis-accent)]',
   secondary:
-    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-paper/10 hover:border-paper/20 ' +
-    'hover:bg-paper/[0.06] active:bg-paper/[0.08] focus-visible:ring-[var(--aegis-accent-2)]',
+    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-paper/15 ' +
+    'hover:border-aegis-accent/60 hover:text-[var(--aegis-accent)] ' +
+    'hover:bg-aegis-accent/[0.06] active:bg-paper/[0.08] focus-visible:ring-[var(--aegis-accent-2)]',
   ghost:
-    'bg-transparent text-[var(--aegis-text)] border border-transparent hover:bg-paper/[0.06] ' +
+    'bg-transparent text-[var(--aegis-text)] border border-transparent hover:bg-paper/[0.06] hover:text-[var(--aegis-accent)] ' +
     'active:bg-paper/[0.08] focus-visible:ring-[var(--aegis-accent)]',
   icon:
-    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-paper/10 hover:border-paper/20 ' +
+    'bg-[var(--aegis-surface-2)] text-[var(--aegis-text)] border border-paper/10 hover:border-aegis-accent/60 ' +
     'hover:bg-paper/[0.06] active:bg-paper/[0.08] focus-visible:ring-[var(--aegis-accent)]',
 };
 

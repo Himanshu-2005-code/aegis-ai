@@ -37,6 +37,10 @@ type PullRequestDetailPageProps = {
 
 type PullRequestTab = 'overview' | 'files' | 'findings';
 
+function isRunInProgress(run: AnalysisRun): boolean {
+  return ['queued', 'running'].includes(run.status.toLowerCase());
+}
+
 export default function PullRequestDetailPage({ params }: PullRequestDetailPageProps) {
   const repositoryId = Number(params.id);
   const pullNumber = Number(params.number);
@@ -109,8 +113,19 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
     };
   }, [repositoryId, pullNumber]);
 
+  // Findings are written when a run completes, so the list loaded with the
+  // page goes stale as soon as a new run finishes - reload it from the API.
+  async function refreshFindings(pullRequestId: number) {
+    try {
+      const refreshedFindings = await listFindingsForPullRequest(pullRequestId);
+      setFindings(refreshedFindings.map((finding) => toFinding(pullRequestId, finding)));
+    } catch {
+      // Keep the previously loaded findings visible rather than blanking the list.
+    }
+  }
+
   useEffect(() => {
-    if (!analysisRun || !['queued', 'running'].includes(analysisRun.status.toLowerCase())) {
+    if (!analysisRun || !isRunInProgress(analysisRun)) {
       return undefined;
     }
 
@@ -118,9 +133,13 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
       try {
         const refreshedRun = await getAnalysisRun(analysisRun.id);
         setAnalysisRun(refreshedRun);
+        setAnalysisHistory((current) => current.map((run) => (run.id === refreshedRun.id ? refreshedRun : run)));
         setPullRequest((current) =>
           current ? { ...current, analysisStatus: normalizeAnalysisStatus(refreshedRun.status) } : current
         );
+        if (!isRunInProgress(refreshedRun)) {
+          await refreshFindings(refreshedRun.pull_request_id);
+        }
       } catch {
         // keep the queued state visible without crashing the page
       }
@@ -143,6 +162,9 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
         current ? { ...current, analysisStatus: normalizeAnalysisStatus(createdAnalysis.status) } : current
       );
       setApiError(null);
+      if (!isRunInProgress(createdAnalysis)) {
+        await refreshFindings(pullRequest.id);
+      }
     } catch {
       setApiError('Unable to start the backend analysis run. Please try again in a moment.');
     } finally {

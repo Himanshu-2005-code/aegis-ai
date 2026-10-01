@@ -11,13 +11,14 @@ type PullRequestHeaderProps = {
 
 export default function PullRequestHeader({ pullRequest }: PullRequestHeaderProps) {
   return (
-    <Card>
+    <Card className="overflow-hidden">
+      <div aria-hidden="true" className="hud-hazard absolute inset-x-0 top-0 h-1 opacity-50" />
       <CardContent className="space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.08em] text-[var(--aegis-muted)]">{pullRequest.repositoryFullName}</p>
-            <h2 className="mt-1 text-xl font-semibold">
-              #{pullRequest.number} · {pullRequest.title}
+            <p className="hud-label">{pullRequest.repositoryFullName}</p>
+            <h2 className="hud-title mt-1 text-3xl">
+              <span className="text-aegis-accent">#{pullRequest.number}</span> · {pullRequest.title}
             </h2>
             <p className="mt-1 text-sm text-[var(--aegis-muted)]">
               {pullRequest.author} · {pullRequest.sourceBranch} → {pullRequest.targetBranch}
@@ -30,22 +31,22 @@ export default function PullRequestHeader({ pullRequest }: PullRequestHeaderProp
             <StatusIndicator status={pullRequest.analysisStatus} />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
-            <p className="text-xs text-[var(--aegis-muted)]">Changed Files</p>
-            <p className="text-lg font-semibold">{pullRequest.changedFiles}</p>
+        <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="hud-chip border border-paper/10 bg-paper/[0.03] p-3 transition-colors hover:border-aegis-accent/40">
+            <p className="hud-label">Changed Files</p>
+            <p className="font-display text-4xl leading-none text-aegis-accent text-glow">{pullRequest.changedFiles}</p>
           </div>
-          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
-            <p className="text-xs text-[var(--aegis-muted)]">Additions</p>
-            <p className="text-lg font-semibold text-emerald-300">+{pullRequest.additions}</p>
+          <div className="hud-chip border border-paper/10 bg-paper/[0.03] p-3 transition-colors hover:border-aegis-accent/40">
+            <p className="hud-label">Additions</p>
+            <p className="font-display text-4xl leading-none text-aegis-radar">+{pullRequest.additions}</p>
           </div>
-          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
-            <p className="text-xs text-[var(--aegis-muted)]">Deletions</p>
-            <p className="text-lg font-semibold text-rose-300">-{pullRequest.deletions}</p>
+          <div className="hud-chip border border-paper/10 bg-paper/[0.03] p-3 transition-colors hover:border-aegis-accent/40">
+            <p className="hud-label">Deletions</p>
+            <p className="font-display text-4xl leading-none text-danger">-{pullRequest.deletions}</p>
           </div>
-          <div className="rounded-md border border-paper/10 bg-paper/[0.03] p-3">
-            <p className="text-xs text-[var(--aegis-muted)]">Analysis</p>
-            <p className="text-lg font-semibold capitalize">{pullRequest.analysisStatus}</p>
+          <div className="hud-chip border border-paper/10 bg-paper/[0.03] p-3 transition-colors hover:border-aegis-accent/40">
+            <p className="hud-label">Analysis</p>
+            <p className="font-display text-4xl uppercase leading-none">{pullRequest.analysisStatus}</p>
           </div>
         </div>
       </CardContent>

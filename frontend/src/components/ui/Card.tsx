@@ -16,9 +16,11 @@ export const Card = React.forwardRef<HTMLDivElement, DivProps>(function Card(
     <article
       ref={ref}
       className={joinClasses(
-        'rounded-[var(--radius-md)] border border-paper/10 bg-[var(--aegis-surface-2)] text-[var(--aegis-text)]',
-        'shadow-[0_14px_40px_-28px_rgba(0,0,0,0.95)]',
-        'transition-colors duration-150 hover:border-paper/20',
+        'hud-frame rounded-[var(--radius-md)] border border-paper/10 text-[var(--aegis-text)]',
+        'bg-[linear-gradient(160deg,rgba(255,184,28,0.035),transparent_40%),var(--aegis-surface-2)]',
+        'shadow-[0_18px_40px_-28px_rgba(0,0,0,0.95)]',
+        'transition-all duration-200 hover:border-aegis-accent/30',
+        'hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,184,28,0.08)]',
         className
       )}
       {...props}
@@ -46,7 +48,7 @@ export const CardTitle = React.forwardRef<HTMLHeadingElement, HeadingProps>(func
   return (
     <h3
       ref={ref}
-      className={joinClasses('text-base font-semibold tracking-[-0.01em] text-[var(--aegis-text)]', className)}
+      className={joinClasses('text-base font-bold uppercase tracking-[0.06em] text-[var(--aegis-text)]', className)}
       {...props}
     />
   );
