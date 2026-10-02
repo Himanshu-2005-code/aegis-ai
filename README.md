@@ -20,15 +20,16 @@ Two things motivated the design:
 - **GitHub review publishing** — one real PR review per analysis run (`POST /analysis/{id}/publish`), with a native inline comment per finding that has a file and line, and a summary comment for anything else. It always posts with the neutral `COMMENT` event; it never approves or requests changes. Publishing is guarded against re-entrancy with an atomic claim on the run's status, and against staleness — if the PR has new commits since the analysis ran, publishing is refused until the PR is re-analyzed.
 - **Analysis comparison** — diffing two analysis runs on the same PR to show which findings are new, resolved, or persisted between them.
 - **Finding lifecycle** — findings can be marked open, resolved, or dismissed from the UI.
-- **A Next.js workspace** — dashboard, repository list and detail pages, and a PR review workspace with a diff viewer, findings panel, analysis history, and the comparison view above. The landing page includes a WebGL visualization of the pipeline stages (built with react-three-fiber, with a CSS fallback for browsers without WebGL).
+- **A Next.js workspace** — dashboard, repository list and detail pages, a PR review workspace with a diff viewer, findings panel, analysis history, and the comparison view above, and a billing page for buying credits. The landing page includes a WebGL visualization of the pipeline stages (built with react-three-fiber, with a CSS fallback for browsers without WebGL).
+- **Credit purchases** — a real Razorpay-backed flow: `POST /billing/orders` creates a Razorpay order for one of three fixed credit packages, the frontend opens Razorpay's own Checkout widget (card details never touch Aegis), and the purchase is confirmed by whichever lands first of the browser-side `POST /billing/verify` call or Razorpay's server-to-server webhook — both are idempotent and race-safe, so a purchase is credited exactly once regardless of which path (or both) fires.
 
 ## What it deliberately does not do (yet)
 
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
-- GitHub login exists ("Sign in with GitHub", session cookie, the whole flow) and now gates the one feature that costs money: starting an analysis run (`POST /pulls/{id}/analysis`) requires a logged-in user and a sufficient credit balance (402 if not, 401 if not logged in at all). Everything else — browsing repositories, PRs, past findings — is still visible to anyone, logged in or not.
-- The intended monetization is credit-based, not a flat subscription: buy a package, each analysis run spends credits, no free tier at all. The ledger itself is real and tested (an append-only, self-verifying log of every purchase/spend, with a charge refunded if the run never actually completes) and it's now the real gate on the analysis endpoint — what's missing is a payment provider (Razorpay) to actually fund a balance in the first place, so today the only way to get credits onto an account is a direct database write.
-- Frontend has 143 tests to the backend's 178. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
+- GitHub login exists ("Sign in with GitHub", session cookie, the whole flow) and gates the one feature that costs money: starting an analysis run (`POST /pulls/{id}/analysis`) requires a logged-in user and a sufficient credit balance (402 if not, 401 if not logged in at all). Everything else — browsing repositories, PRs, past findings — is still visible to anyone, logged in or not.
+- The intended monetization is credit-based, not a flat subscription: buy a package, each analysis run spends credits, no free tier at all. Both halves are real and tested — the ledger (an append-only, self-verifying log of every purchase/spend, with a charge refunded if an analysis run never actually completes) and the Razorpay billing flow itself (order creation, checkout, signature-verified confirmation) — but entirely against a fake Razorpay in the test suite. **Nothing has gone through a real Razorpay account yet** - that needs a Razorpay account and real `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`/`RAZORPAY_WEBHOOK_SECRET` values, same as the GitHub OAuth App did for login.
+- Frontend has 149 tests to the backend's 208. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -111,6 +112,8 @@ The app comes up at `http://localhost:3000` and expects the backend at `http://l
 | `GITHUB_OAUTH_REDIRECT_URI` | Must exactly match the OAuth App's configured callback URL |
 | `FRONTEND_URL` | Where to redirect the browser after a successful login |
 | `SECRET_KEY` | Signs session tokens. The default is dev-only and insecure - must be overridden before any real deployment |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | From a Razorpay account - required for `POST /billing/orders` to do anything (returns 503 if unset) |
+| `RAZORPAY_WEBHOOK_SECRET` | From the webhook configured in the Razorpay dashboard for `/billing/webhook` |
 | `LLM_PROVIDER` | `openai_compatible` (default) or unset/empty to disable the AI reviewer |
 | `LLM_API_KEY` / `OPENAI_API_KEY` | API key for the LLM provider (either name works) |
 | `LLM_BASE_URL` | Defaults to `https://api.openai.com/v1`; point this at any OpenAI-compatible endpoint |
@@ -142,19 +145,23 @@ All routes are under `/api/v1`.
 | PATCH | `/findings/{id}` | Update a finding's status (open/resolved/dismissed) |
 | GET / POST | `/github/repositories/{owner}/{name}` | Look up / import a repository directly from GitHub |
 | POST | `/github/repositories/{owner}/{name}/pulls/{number}/import` | Import a single PR (any state) and its changed files directly from GitHub |
+| GET | `/billing/packages` | List the fixed credit packages available for purchase |
+| POST | `/billing/orders` | Create a Razorpay order for a package (requires login) |
+| POST | `/billing/verify` | Confirm a completed checkout and credit the account (requires login) |
+| POST | `/billing/webhook` | Razorpay's server-to-server payment confirmation (signature-verified, no session) |
 
 ## Testing
 
 ```bash
 cd backend
-pytest          # 178 tests, ~2s, no real network calls
+pytest          # 208 tests, ~2s, no real network calls
 ```
 
 Every backend test that would otherwise hit GitHub or an LLM provider uses a fake client (`tests/factories.py`) instead — the suite is fully deterministic and safe to run without credentials.
 
 ```bash
 cd frontend
-npm test             # vitest run — 143 tests, jsdom, no real network calls
+npm test             # vitest run — 149 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
@@ -172,7 +179,7 @@ backend/
     models/          # SQLAlchemy ORM models
     schemas/         # Pydantic request/response contracts
   migrations/        # Alembic revision history
-  tests/             # 178 tests, fakes for GitHub and the LLM provider
+  tests/             # 208 tests, fakes for GitHub, Razorpay, and the LLM provider
 
 frontend/
   src/
