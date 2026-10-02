@@ -26,9 +26,9 @@ Two things motivated the design:
 
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
-- GitHub login exists ("Sign in with GitHub", session cookie, the whole flow) — but nothing is actually gated on it yet. Any logged-in or logged-out user sees the same single shared workspace.
-- The intended monetization is credit-based, not a flat subscription: buy a package, each analysis run spends credits, no free tier at all. The ledger itself is real and tested (an append-only, self-verifying log of every purchase/spend) — what's missing is a payment provider (Razorpay) to actually fund a balance, and the gating check in the analysis endpoint itself.
-- Frontend has 141 tests to the backend's 171. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
+- GitHub login exists ("Sign in with GitHub", session cookie, the whole flow) and now gates the one feature that costs money: starting an analysis run (`POST /pulls/{id}/analysis`) requires a logged-in user and a sufficient credit balance (402 if not, 401 if not logged in at all). Everything else — browsing repositories, PRs, past findings — is still visible to anyone, logged in or not.
+- The intended monetization is credit-based, not a flat subscription: buy a package, each analysis run spends credits, no free tier at all. The ledger itself is real and tested (an append-only, self-verifying log of every purchase/spend, with a charge refunded if the run never actually completes) and it's now the real gate on the analysis endpoint — what's missing is a payment provider (Razorpay) to actually fund a balance in the first place, so today the only way to get credits onto an account is a direct database write.
+- Frontend has 143 tests to the backend's 178. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -133,7 +133,7 @@ All routes are under `/api/v1`.
 | GET / POST | `/repositories/{id}/pulls` | List / create pull requests |
 | GET | `/repositories/{id}/pulls/{number}` | Get one pull request |
 | GET | `/pulls/{id}/diff` | Persisted changed files and unified patches |
-| POST / GET | `/pulls/{id}/analysis` | Start / list analysis runs for a PR |
+| POST / GET | `/pulls/{id}/analysis` | Start (requires login + credits) / list analysis runs for a PR |
 | GET | `/analysis/{id}` | Analysis run status and summary |
 | GET | `/analysis/{id}/context` | The exact context an analysis run used (repo, PR, diffs) |
 | GET | `/analysis/{id}/compare/{baseline_id}` | Diff two analysis runs' findings |
@@ -147,14 +147,14 @@ All routes are under `/api/v1`.
 
 ```bash
 cd backend
-pytest          # 171 tests, ~2s, no real network calls
+pytest          # 178 tests, ~2s, no real network calls
 ```
 
 Every backend test that would otherwise hit GitHub or an LLM provider uses a fake client (`tests/factories.py`) instead — the suite is fully deterministic and safe to run without credentials.
 
 ```bash
 cd frontend
-npm test             # vitest run — 141 tests, jsdom, no real network calls
+npm test             # vitest run — 143 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
@@ -172,7 +172,7 @@ backend/
     models/          # SQLAlchemy ORM models
     schemas/         # Pydantic request/response contracts
   migrations/        # Alembic revision history
-  tests/             # 171 tests, fakes for GitHub and the LLM provider
+  tests/             # 178 tests, fakes for GitHub and the LLM provider
 
 frontend/
   src/
