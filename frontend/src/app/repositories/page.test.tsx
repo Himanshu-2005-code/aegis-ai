@@ -10,6 +10,16 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/repositories',
 }));
 
+// Shell (rendered by every page) includes AuthStatus, which calls
+// getCurrentUser() on mount - unmocked, that's a real axios call this
+// test environment has nothing listening for. Always-rejecting here
+// keeps every test in this file deterministic regardless of whether a
+// backend happens to be running.
+vi.mock('../../lib/api/auth', () => ({
+  getCurrentUser: vi.fn().mockRejectedValue(new Error('not authenticated')),
+  githubLoginUrl: () => 'http://localhost:8000/api/v1/auth/github/login',
+}));
+
 vi.mock('../../lib/api/repositories', () => ({
   listRepositories: vi.fn(),
 }));

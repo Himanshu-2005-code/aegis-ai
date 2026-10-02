@@ -2,17 +2,31 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getCurrentUser } from '../../lib/api/auth';
 import Shell from './Shell';
 
 vi.mock('next/navigation', () => ({
   usePathname: vi.fn(),
 }));
 
+// Shell renders AuthStatus, which calls getCurrentUser() on mount. Left
+// unmocked, that's a real axios call to a backend these tests never run -
+// harmless (it rejects, AuthStatus falls back to "logged out") but noisy
+// and environment-dependent, so every test here mocks it to a clean,
+// always-logged-out rejection instead.
+vi.mock('../../lib/api/auth', () => ({
+  getCurrentUser: vi.fn(),
+  githubLoginUrl: () => 'http://localhost:8000/api/v1/auth/github/login',
+}));
+
 const mockedUsePathname = vi.mocked(usePathname);
+const mockedGetCurrentUser = vi.mocked(getCurrentUser);
 
 describe('Shell', () => {
   beforeEach(() => {
     mockedUsePathname.mockReset();
+    mockedGetCurrentUser.mockReset();
+    mockedGetCurrentUser.mockRejectedValue(new Error('not authenticated'));
   });
 
   it('marks the Dashboard nav item active only on an exact /dashboard match', () => {

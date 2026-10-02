@@ -4,6 +4,7 @@ import React, { ReactNode, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import AuthStatus from './AuthStatus';
 import Button from '../ui/Button';
 import { Card, CardContent, CardDescription, CardTitle } from '../ui/Card';
 import Dropdown from '../ui/Dropdown';
@@ -196,6 +197,7 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
                     { label: 'Backend Health Check', href: `${apiBaseUrl}/api/v1/health`, external: true },
                   ]}
                 />
+                <AuthStatus />
               </div>
             </div>
           </header>

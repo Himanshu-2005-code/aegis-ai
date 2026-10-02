@@ -210,3 +210,12 @@ export type Repository = ApiRepository;
 export type PullRequest = ApiPullRequest;
 export type AnalysisRun = ApiAnalysisRun;
 export type Finding = ApiFinding;
+
+export type ApiUser = {
+  id: number;
+  username: string;
+  email: string;
+  avatar_url: string | null;
+  credits_balance: number;
+  created_at: string;
+};
