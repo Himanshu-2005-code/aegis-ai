@@ -111,3 +111,8 @@ class InsufficientCreditsError(ServiceError):
     Not a ConflictError - the request isn't in conflict with existing
     state, it's a real precondition that payment resolves (maps to
     HTTP 402 Payment Required, not 409)."""
+
+
+class InvalidSessionError(ServiceError):
+    """Raised when a session cookie is missing, malformed, expired, or
+    signed with a different key - maps to HTTP 401."""
