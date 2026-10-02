@@ -12,6 +12,7 @@ from app.models.changed_file import ChangedFile
 from app.models.finding import Finding
 from app.models.pull_request import PullRequest
 from app.models.repository import Repository
+from app.models.user import User
 from app.schemas.analysis_run import (
     AnalysisContext,
     AnalysisContextChangedFile,
@@ -19,6 +20,8 @@ from app.schemas.analysis_run import (
     AnalysisContextPullRequest,
     AnalysisContextRepository,
 )
+from app.services.auth_service import SESSION_COOKIE_NAME, create_session_token
+from app.services.credit_service import add_credits
 
 UTC_NOW = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -205,6 +208,25 @@ def create_synced_pull_request(db, **overrides):
     """Create a repository + pull request that both look GitHub-synchronized."""
     repository = create_repository(db)
     return create_pull_request(db, repository, **overrides)
+
+
+def create_authenticated_user(db, client, *, credits_balance=1000, username="octocat", github_id=583231, **overrides):
+    """Create a real user, fund it via the real credit ledger, and log the
+    shared test `client` in as that user (sets the session cookie) - the
+    one-line setup every test that hits a credit-gated endpoint (e.g.
+    POST /pulls/{id}/analysis) now needs before it can succeed."""
+    defaults = dict(username=username, email=f"{username}@example.com", github_id=github_id)
+    defaults.update(overrides)
+    user = User(**defaults)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    if credits_balance > 0:
+        add_credits(db, user.id, credits_balance, reference="test_setup")
+
+    client.cookies.set(SESSION_COOKIE_NAME, create_session_token(user.id))
+    return user
 
 
 def no_ai_provider(monkeypatch):

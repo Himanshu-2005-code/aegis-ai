@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.db.session import get_db
+from app.models.user import User
 from app.schemas.analysis_run import AnalysisComparisonResponse, AnalysisContext, AnalysisRunResponse
 from app.schemas.github_review import GitHubReviewPublishResponse
 from app.services.analysis_preparation_service import get_analysis_context
@@ -25,6 +27,7 @@ from app.services.errors import (
     GitHubSyncError,
     GitHubUnauthorizedError,
     GitHubValidationError,
+    InsufficientCreditsError,
     PullRequestChangedSinceAnalysisError,
     PullRequestNotFoundError,
 )
@@ -41,9 +44,12 @@ router = APIRouter(tags=["analysis"])
 def create_analysis_endpoint(
     pull_request_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> AnalysisRunResponse:
     try:
-        return create_analysis_run(db, pull_request_id)
+        return create_analysis_run(db, pull_request_id, current_user.id)
+    except InsufficientCreditsError as exc:
+        raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(exc)) from exc
     except PullRequestNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except DuplicateActiveAnalysisRunError as exc:

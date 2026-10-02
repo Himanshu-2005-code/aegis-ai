@@ -17,6 +17,16 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/repositories/1/pulls/42',
 }));
 
+// Shell (rendered by every page) includes AuthStatus, which calls
+// getCurrentUser() on mount - unmocked, that's a real axios call this
+// test environment has nothing listening for. Always-rejecting here
+// keeps every test in this file deterministic regardless of whether a
+// backend happens to be running.
+vi.mock('../../../../../lib/api/auth', () => ({
+  getCurrentUser: vi.fn().mockRejectedValue(new Error('not authenticated')),
+  githubLoginUrl: () => 'http://localhost:8000/api/v1/auth/github/login',
+}));
+
 vi.mock('../../../../../lib/api/repositories', () => ({
   getRepository: vi.fn(),
 }));
@@ -231,6 +241,44 @@ describe('PullRequestDetailPage', () => {
     await waitFor(() =>
       expect(
         screen.getByText('Unable to start the backend analysis run. Please try again in a moment.'),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it('tells the user to log in when starting an analysis run 401s', async () => {
+    mockHappyPath();
+    mockedCreateAnalysisRun.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 401 },
+    });
+
+    render(<PullRequestDetailPage params={{ id: '1', number: '42' }} />);
+
+    await waitFor(() => expect(screen.getByText('Add feature', { exact: false })).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run Analysis' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Log in with GitHub to run an analysis.')).toBeInTheDocument(),
+    );
+  });
+
+  it('tells the user they are out of credits when starting an analysis run 402s', async () => {
+    mockHappyPath();
+    mockedCreateAnalysisRun.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 402 },
+    });
+
+    render(<PullRequestDetailPage params={{ id: '1', number: '42' }} />);
+
+    await waitFor(() => expect(screen.getByText('Add feature', { exact: false })).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run Analysis' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Not enough credits to run an analysis. Add credits and try again.'),
       ).toBeInTheDocument(),
     );
   });

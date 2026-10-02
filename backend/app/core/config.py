@@ -29,6 +29,17 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_TOKEN: str = ""
 
+    # Signs session tokens (see services/auth_service.py). The default is
+    # obviously insecure - fine for local dev where nothing real is at
+    # stake, but must be overridden with a real random secret in any
+    # deployed environment, or every session token becomes forgeable.
+    SECRET_KEY: str = "insecure-dev-only-secret-change-me"
+    # Where to send the browser after a successful GitHub login completes.
+    FRONTEND_URL: str = "http://localhost:3000"
+    # Must exactly match the "Authorization callback URL" configured on the
+    # GitHub OAuth App - GitHub rejects the exchange otherwise.
+    GITHUB_OAUTH_REDIRECT_URI: str = "http://127.0.0.1:8000/api/v1/auth/github/callback"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,
