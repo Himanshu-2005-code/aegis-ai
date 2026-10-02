@@ -27,7 +27,7 @@ Two things motivated the design:
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
 - There's no authentication or multi-user system — it's a single-tenant workspace.
-- Frontend test coverage is still thin — 80 tests over mappers, the dashboard cards, the diff viewer, the findings list, the analysis comparison/progress views, and the PR list item and publish button, versus 128 on the backend. Page-level components (repository pages, the PR review workspace page itself) are still untested.
+- Frontend test coverage is still thin — 92 tests over mappers, the dashboard cards, the diff viewer, the findings list, the analysis comparison/progress views, the PR list item and publish button, and (new) the repositories and pull-requests list pages, versus 134 on the backend. The dashboard page and both detail pages (repository detail, the PR review workspace itself) are still untested.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -138,14 +138,14 @@ All routes are under `/api/v1`.
 
 ```bash
 cd backend
-pytest          # 128 tests, ~2s, no real network calls
+pytest          # 134 tests, ~2s, no real network calls
 ```
 
 Every backend test that would otherwise hit GitHub or an LLM provider uses a fake client (`tests/factories.py`) instead — the suite is fully deterministic and safe to run without credentials.
 
 ```bash
 cd frontend
-npm test             # vitest run — 80 tests, jsdom, no real network calls
+npm test             # vitest run — 92 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
@@ -163,7 +163,7 @@ backend/
     models/          # SQLAlchemy ORM models
     schemas/         # Pydantic request/response contracts
   migrations/        # Alembic revision history
-  tests/             # 128 tests, fakes for GitHub and the LLM provider
+  tests/             # 134 tests, fakes for GitHub and the LLM provider
 
 frontend/
   src/
