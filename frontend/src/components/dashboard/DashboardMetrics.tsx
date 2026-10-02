@@ -22,7 +22,7 @@ export default function DashboardMetrics({
   };
 
   return (
-    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard label="Repositories" value={counts.repositories} trend="Connected to the active workspace" />
       <MetricCard label="Pull Requests" value={counts.pullRequests} trend="Repository activity in view" />
       <MetricCard label="Findings" value={counts.findings} trend="Latest available review data" />

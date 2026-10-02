@@ -155,7 +155,7 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
             {error}
           </div>
         ) : null}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-3">
           <MetricCard label="Open Pull Requests" value={openPullRequests} />
           <MetricCard label="Tracked Findings" value={totalFindings} />
           <MetricCard
@@ -168,7 +168,7 @@ export default function RepositoryPage({ params }: RepositoryPageProps) {
           <div className="xl:col-span-8">
             <RepositoryOverviewPanel repository={repository} recentPullRequests={pullRequests} />
           </div>
-          <aside className="space-y-6 xl:col-span-4">
+          <aside className="stagger space-y-6 xl:col-span-4">
             <Card>
               <CardHeader>
                 <CardTitle>Repository Health</CardTitle>

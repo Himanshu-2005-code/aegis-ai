@@ -14,8 +14,8 @@ module.exports = {
           surface: '#0d1113',
           surface2: '#131a1d',
           glass: 'rgba(214,232,222,0.04)',
-          accent: '#ffb81c',
-          accent2: '#ff6a1a',
+          accent: '#39e67a',
+          accent2: '#1fae5c',
           radar: '#7dff6a'
         },
         danger: '#ff4d3d',

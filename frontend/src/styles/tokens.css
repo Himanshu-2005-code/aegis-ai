@@ -1,8 +1,10 @@
 /* Aegis Design Tokens - CSS variables for theming and consistent usage.
  *
  * Palette: a tactical battle-royale HUD. Gunmetal near-black ground, a
- * high-visibility "airdrop" yellow as the primary accent, blaze orange as
- * the secondary, and a radar green reserved for live/online signals. */
+ * high-visibility signal green as the primary accent (the dominant
+ * "online/active" color, in the same family as night-vision displays),
+ * a deeper green for gradients, amber reserved purely for warnings, and
+ * a brighter radar-green lime kept distinct for live/online pings. */
 :root{
   /* Color tokens */
   --aegis-bg: #07090a;
@@ -11,12 +13,12 @@
   --aegis-border: rgba(214, 232, 222, 0.1);
   --aegis-border-strong: rgba(214, 232, 222, 0.22);
 
-  --aegis-accent: #ffb81c;
-  --aegis-accent-2: #ff6a1a;
+  --aegis-accent: #39e67a;
+  --aegis-accent-2: #1fae5c;
   --aegis-muted: #85968f;
   --aegis-text: #e6efe9;
   --aegis-radar: #7dff6a;
-  --aegis-glow: 0 0 24px -6px rgba(255, 184, 28, 0.55);
+  --aegis-glow: 0 0 24px -6px rgba(57, 230, 122, 0.55);
 
   /* Semantic */
   --success: #7dff6a;

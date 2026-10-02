@@ -14,7 +14,7 @@ export default function AmbientBackground() {
       <div className="absolute -right-48 -top-48 h-[640px] w-[640px] rounded-full border border-aegis-accent/15">
         <div className="absolute inset-[18%] rounded-full border border-aegis-accent/10" />
         <div className="absolute inset-[36%] rounded-full border border-aegis-accent/10" />
-        <div className="animate-radar absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(255,184,28,0.22),transparent_22%)] [animation-duration:9s]" />
+        <div className="animate-radar absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(57,230,122,0.22),transparent_22%)] [animation-duration:9s]" />
       </div>
 
       <div className="absolute left-[12%] top-[62%] h-3 w-3">

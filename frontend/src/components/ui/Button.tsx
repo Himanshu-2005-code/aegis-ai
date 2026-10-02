@@ -15,8 +15,8 @@ const baseClasses =
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-b from-[#ffd24a] to-[var(--aegis-accent)] text-[#120d02] ' +
-    'shadow-[inset_0_-2px_0_rgba(0,0,0,0.25),0_0_0_1px_rgba(255,184,28,0.4)] ' +
+    'bg-gradient-to-b from-[#7cf0a6] to-[var(--aegis-accent)] text-[#07130a] ' +
+    'shadow-[inset_0_-2px_0_rgba(0,0,0,0.25),0_0_0_1px_rgba(57,230,122,0.4)] ' +
     'hover:from-[var(--aegis-accent)] hover:to-[var(--aegis-accent-2)] hover:shadow-[var(--aegis-glow)] ' +
     'active:brightness-95 focus-visible:ring-[var(--aegis-accent)]',
   secondary:

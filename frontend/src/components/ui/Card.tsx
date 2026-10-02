@@ -17,10 +17,10 @@ export const Card = React.forwardRef<HTMLDivElement, DivProps>(function Card(
       ref={ref}
       className={joinClasses(
         'hud-frame rounded-[var(--radius-md)] border border-paper/10 text-[var(--aegis-text)]',
-        'bg-[linear-gradient(160deg,rgba(255,184,28,0.035),transparent_40%),var(--aegis-surface-2)]',
+        'bg-[linear-gradient(160deg,rgba(57,230,122,0.035),transparent_40%),var(--aegis-surface-2)]',
         'shadow-[0_18px_40px_-28px_rgba(0,0,0,0.95)]',
         'transition-all duration-200 hover:border-aegis-accent/30',
-        'hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,184,28,0.08)]',
+        'hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.95),0_0_0_1px_rgba(57,230,122,0.08)]',
         className
       )}
       {...props}
