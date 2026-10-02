@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.credit_transaction import (
+    REASON_ANALYSIS_REFUND,
     REASON_ANALYSIS_RUN,
     REASON_PURCHASE,
     CreditTransaction,
@@ -39,6 +40,15 @@ def deduct_credits(db: Session, user_id: int, amount: int, reference: str | None
     if amount <= 0:
         raise ValueError("deduct_credits amount must be positive")
     return _record_transaction(db, user_id, -amount, REASON_ANALYSIS_RUN, reference)
+
+
+def refund_credits(db: Session, user_id: int, amount: int, reference: str | None = None) -> CreditTransaction:
+    """Reverses a charge for a run that was billed but never actually
+    completed. Deliberately not add_credits/REASON_PURCHASE - no money
+    changed hands, so tagging it a purchase would misrepresent the ledger."""
+    if amount <= 0:
+        raise ValueError("refund_credits amount must be positive")
+    return _record_transaction(db, user_id, amount, REASON_ANALYSIS_REFUND, reference)
 
 
 def _record_transaction(

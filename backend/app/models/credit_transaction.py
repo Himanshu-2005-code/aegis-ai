@@ -6,11 +6,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 # What changed the balance. "purchase" is a real payment landing (credits
-# added); "analysis_run" is an analysis run spending credits. Kept as a
+# added); "analysis_run" is an analysis run spending credits; "analysis_refund"
+# reverses a charge for a run that was billed but never actually completed
+# (kept distinct from "purchase" since no money changed hands). Kept as a
 # plain string, matching this codebase's existing convention for
 # status/severity fields (see Finding, AnalysisRun) rather than a DB enum.
 REASON_PURCHASE = "purchase"
 REASON_ANALYSIS_RUN = "analysis_run"
+REASON_ANALYSIS_REFUND = "analysis_refund"
 
 
 class CreditTransaction(Base):

@@ -1,9 +1,14 @@
 import pytest
 from sqlalchemy import select
 
-from app.models.credit_transaction import REASON_ANALYSIS_RUN, REASON_PURCHASE, CreditTransaction
+from app.models.credit_transaction import (
+    REASON_ANALYSIS_REFUND,
+    REASON_ANALYSIS_RUN,
+    REASON_PURCHASE,
+    CreditTransaction,
+)
 from app.models.user import User
-from app.services.credit_service import add_credits, deduct_credits, get_balance
+from app.services.credit_service import add_credits, deduct_credits, get_balance, refund_credits
 from app.services.errors import InsufficientCreditsError, UserNotFoundError
 
 
@@ -90,6 +95,34 @@ def test_deduct_credits_rejects_non_positive_amounts(db_session):
 def test_deduct_credits_raises_for_an_unknown_user(db_session):
     with pytest.raises(UserNotFoundError):
         deduct_credits(db_session, 999999, 10)
+
+
+def test_refund_credits_increases_balance_and_records_a_distinct_reason(db_session):
+    user = _make_user(db_session)
+    add_credits(db_session, user.id, 50)
+    deduct_credits(db_session, user.id, 10, reference="pull_request:42")
+
+    transaction = refund_credits(db_session, user.id, 10, reference="pull_request:42")
+
+    assert transaction.amount == 10
+    assert transaction.reason == REASON_ANALYSIS_REFUND
+    assert transaction.reason != REASON_PURCHASE
+    assert transaction.reference == "pull_request:42"
+    assert get_balance(db_session, user.id) == 50
+
+
+def test_refund_credits_rejects_non_positive_amounts(db_session):
+    user = _make_user(db_session)
+
+    with pytest.raises(ValueError):
+        refund_credits(db_session, user.id, 0)
+    with pytest.raises(ValueError):
+        refund_credits(db_session, user.id, -5)
+
+
+def test_refund_credits_raises_for_an_unknown_user(db_session):
+    with pytest.raises(UserNotFoundError):
+        refund_credits(db_session, 999999, 10)
 
 
 def test_ledger_stays_internally_consistent_across_a_sequence_of_transactions(db_session):

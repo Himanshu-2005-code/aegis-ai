@@ -5,6 +5,7 @@ from tests.factories import (
     FakeGitHubClient,
     FakeProvider,
     create_analysis_run,
+    create_authenticated_user,
     create_changed_file,
     create_pull_request,
     create_repository,
@@ -29,6 +30,7 @@ def _live_pull_request(sha=HEAD_SHA):
 
 def test_create_analysis_endpoint_returns_completed_run(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session)
     create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
 
@@ -43,6 +45,7 @@ def test_create_analysis_endpoint_returns_completed_run(client, db_session, monk
 
 
 def test_create_analysis_endpoint_includes_ai_metadata_when_provider_succeeds(client, db_session, monkeypatch):
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session)
     changed_file = create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
     raw = {
@@ -76,8 +79,9 @@ def test_create_analysis_endpoint_includes_ai_metadata_when_provider_succeeds(cl
     }
 
 
-def test_create_analysis_endpoint_404_for_missing_pull_request(client, monkeypatch):
+def test_create_analysis_endpoint_404_for_missing_pull_request(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
 
     response = client.post("/api/v1/pulls/999999/analysis")
 
@@ -86,6 +90,7 @@ def test_create_analysis_endpoint_404_for_missing_pull_request(client, monkeypat
 
 def test_create_analysis_endpoint_409_for_active_run(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session)
     create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
     create_analysis_run(db_session, pull_request, status="running")
@@ -97,6 +102,7 @@ def test_create_analysis_endpoint_409_for_active_run(client, db_session, monkeyp
 
 def test_create_analysis_endpoint_422_for_unsynchronized_pull_request(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     repository = create_repository(db_session, github_id=None)
     pull_request = create_pull_request(db_session, repository, synchronized=False)
 
@@ -105,11 +111,59 @@ def test_create_analysis_endpoint_422_for_unsynchronized_pull_request(client, db
     assert response.status_code == 422
 
 
+def test_create_analysis_endpoint_401_when_not_logged_in(client, db_session, monkeypatch):
+    no_ai_provider(monkeypatch)
+    pull_request = create_synced_pull_request(db_session)
+    create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
+
+    response = client.post(f"/api/v1/pulls/{pull_request.id}/analysis")
+
+    assert response.status_code == 401
+
+
+def test_create_analysis_endpoint_402_when_credits_are_insufficient(client, db_session, monkeypatch):
+    no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client, credits_balance=5)
+    pull_request = create_synced_pull_request(db_session)
+    create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
+
+    response = client.post(f"/api/v1/pulls/{pull_request.id}/analysis")
+
+    assert response.status_code == 402
+
+
+def test_create_analysis_endpoint_deducts_credits_on_success(client, db_session, monkeypatch):
+    no_ai_provider(monkeypatch)
+    user = create_authenticated_user(db_session, client, credits_balance=100)
+    pull_request = create_synced_pull_request(db_session)
+    create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
+
+    response = client.post(f"/api/v1/pulls/{pull_request.id}/analysis")
+
+    assert response.status_code == 201
+    db_session.refresh(user)
+    assert user.credits_balance == 90
+
+
+def test_create_analysis_endpoint_refunds_credits_when_the_run_cannot_be_prepared(client, db_session, monkeypatch):
+    no_ai_provider(monkeypatch)
+    user = create_authenticated_user(db_session, client, credits_balance=100)
+    repository = create_repository(db_session, github_id=None)
+    pull_request = create_pull_request(db_session, repository, synchronized=False)
+
+    response = client.post(f"/api/v1/pulls/{pull_request.id}/analysis")
+
+    assert response.status_code == 422
+    db_session.refresh(user)
+    assert user.credits_balance == 100
+
+
 # --- GET /analysis/{analysis_id} ---------------------------------------------
 
 
 def test_get_analysis_endpoint_returns_run(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session)
     create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
     created = client.post(f"/api/v1/pulls/{pull_request.id}/analysis").json()
@@ -132,6 +186,7 @@ def test_get_analysis_endpoint_404_for_missing_run(client):
 
 def test_list_pull_request_analysis_endpoint_orders_newest_first(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session)
     create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
 
@@ -156,6 +211,7 @@ def test_list_pull_request_analysis_endpoint_404_for_missing_pull_request(client
 
 def test_get_analysis_context_endpoint_returns_context(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session)
     create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
     created = client.post(f"/api/v1/pulls/{pull_request.id}/analysis").json()
@@ -188,6 +244,7 @@ def test_get_analysis_context_endpoint_404_for_missing_run(client):
 
 def test_list_pull_findings_endpoint_returns_findings_for_latest_run(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session)
     create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
     client.post(f"/api/v1/pulls/{pull_request.id}/analysis")
@@ -221,6 +278,7 @@ def test_list_pull_findings_endpoint_404_for_missing_pull_request(client):
 
 def test_publish_analysis_endpoint_returns_published_review(client, db_session, monkeypatch):
     no_ai_provider(monkeypatch)
+    create_authenticated_user(db_session, client)
     pull_request = create_synced_pull_request(db_session, head_sha=HEAD_SHA)
     create_changed_file(db_session, pull_request, filename="app.py", patch=TODO_PATCH, additions=3)
     created = client.post(f"/api/v1/pulls/{pull_request.id}/analysis").json()

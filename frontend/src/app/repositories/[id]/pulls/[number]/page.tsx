@@ -1,5 +1,6 @@
 "use client";
 
+import axios from 'axios';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 
@@ -165,8 +166,14 @@ export default function PullRequestDetailPage({ params }: PullRequestDetailPageP
       if (!isRunInProgress(createdAnalysis)) {
         await refreshFindings(pullRequest.id);
       }
-    } catch {
-      setApiError('Unable to start the backend analysis run. Please try again in a moment.');
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 401) {
+        setApiError('Log in with GitHub to run an analysis.');
+      } else if (axios.isAxiosError(err) && err.response?.status === 402) {
+        setApiError('Not enough credits to run an analysis. Add credits and try again.');
+      } else {
+        setApiError('Unable to start the backend analysis run. Please try again in a moment.');
+      }
     } finally {
       setIsStartingAnalysis(false);
     }

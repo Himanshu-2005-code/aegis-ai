@@ -5,16 +5,37 @@ from app.models.analysis_run import AnalysisRun
 from app.models.finding import Finding
 from app.schemas.analysis_run import AnalysisComparisonResponse
 from app.services.analysis_preparation_service import prepare_analysis_run
+from app.services.credit_service import ANALYSIS_RUN_COST, deduct_credits, refund_credits
 from app.services.errors import (
     AnalysisNotFoundError,
+    AnalysisPreparationError,
     AnalysisRunMismatchError,
     AnalysisRunNotCompletedError,
+    DatabaseOperationError,
+    DuplicateActiveAnalysisRunError,
+    PullRequestNotFoundError,
 )
 from app.services.pull_request_service import get_pull_request_by_id_or_raise
 
 
-def create_analysis_run(db: Session, pull_request_id: int) -> AnalysisRun:
-    return prepare_analysis_run(db, pull_request_id)
+def create_analysis_run(db: Session, pull_request_id: int, user_id: int) -> AnalysisRun:
+    """Charges ANALYSIS_RUN_COST credits before preparing the run, and
+    refunds them if preparation never actually completes (bad pull request
+    id, an already-active run, or a hard preparation failure) - raises
+    InsufficientCreditsError up front via deduct_credits if the balance
+    can't cover it, so a run that can't be paid for never starts."""
+    reference = f"pull_request:{pull_request_id}"
+    deduct_credits(db, user_id, ANALYSIS_RUN_COST, reference=reference)
+    try:
+        return prepare_analysis_run(db, pull_request_id)
+    except (
+        PullRequestNotFoundError,
+        DuplicateActiveAnalysisRunError,
+        AnalysisPreparationError,
+        DatabaseOperationError,
+    ):
+        refund_credits(db, user_id, ANALYSIS_RUN_COST, reference=reference)
+        raise
 
 
 def get_analysis_run_or_none(db: Session, analysis_id: int) -> AnalysisRun | None:

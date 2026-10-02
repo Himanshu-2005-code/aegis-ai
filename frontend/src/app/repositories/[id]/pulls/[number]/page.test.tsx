@@ -245,6 +245,44 @@ describe('PullRequestDetailPage', () => {
     );
   });
 
+  it('tells the user to log in when starting an analysis run 401s', async () => {
+    mockHappyPath();
+    mockedCreateAnalysisRun.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 401 },
+    });
+
+    render(<PullRequestDetailPage params={{ id: '1', number: '42' }} />);
+
+    await waitFor(() => expect(screen.getByText('Add feature', { exact: false })).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run Analysis' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Log in with GitHub to run an analysis.')).toBeInTheDocument(),
+    );
+  });
+
+  it('tells the user they are out of credits when starting an analysis run 402s', async () => {
+    mockHappyPath();
+    mockedCreateAnalysisRun.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 402 },
+    });
+
+    render(<PullRequestDetailPage params={{ id: '1', number: '42' }} />);
+
+    await waitFor(() => expect(screen.getByText('Add feature', { exact: false })).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run Analysis' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Not enough credits to run an analysis. Add credits and try again.'),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it('falls back to the demo review workspace with an honest error banner when the backend is unreachable', async () => {
     mockedGetRepository.mockRejectedValueOnce(new Error('network error'));
 

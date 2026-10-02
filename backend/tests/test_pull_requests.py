@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from app.integrations.github.schemas import GitHubChangedFile, GitHubPullRequest, GitHubRepository
 from app.services import github as github_service
-from tests.factories import FakeGitHubClient
+from tests.factories import FakeGitHubClient, create_authenticated_user
 
 
 def _github_repository(**overrides):
@@ -89,9 +89,10 @@ def test_import_github_pull_request(client, monkeypatch):
     assert any(p["number"] == 1 for p in prs)
 
 
-def test_import_closed_github_pull_request_is_ready_for_analysis(client, monkeypatch):
+def test_import_closed_github_pull_request_is_ready_for_analysis(client, db_session, monkeypatch):
     # Repository sync only covers open PRs, so importing by number is the only
     # way in for a merged one - it must store everything analysis needs.
+    create_authenticated_user(db_session, client)
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     fake_client = FakeGitHubClient(
         repository=_github_repository(),
