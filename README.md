@@ -27,7 +27,7 @@ Two things motivated the design:
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
 - There's no authentication or multi-user system — it's a single-tenant workspace.
-- Frontend test coverage is still thin — 92 tests over mappers, the dashboard cards, the diff viewer, the findings list, the analysis comparison/progress views, the PR list item and publish button, and (new) the repositories and pull-requests list pages, versus 134 on the backend. The dashboard page and both detail pages (repository detail, the PR review workspace itself) are still untested.
+- Frontend has 112 tests to the backend's 134 — every page now has at least baseline coverage (all five: dashboard, repositories, pull-requests, repository detail, the PR review workspace), but it's still integration-style coverage of each page's own data flow, not exhaustive. The PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -145,7 +145,7 @@ Every backend test that would otherwise hit GitHub or an LLM provider uses a fak
 
 ```bash
 cd frontend
-npm test             # vitest run — 92 tests, jsdom, no real network calls
+npm test             # vitest run — 112 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
