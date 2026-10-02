@@ -26,8 +26,9 @@ Two things motivated the design:
 
 - It has not been exercised against a **live** GitHub pull request end-to-end — only against a fake GitHub client in the test suite. This is the top item before calling the publish flow production-ready.
 - There's no deployment; it runs locally today.
-- There's no authentication or multi-user system — it's a single-tenant workspace.
-- Frontend has 137 tests to the backend's 134. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
+- GitHub login exists ("Sign in with GitHub", session cookie, the whole flow) — but nothing is actually gated on it yet. Any logged-in or logged-out user sees the same single shared workspace.
+- The intended monetization is credit-based, not a flat subscription: buy a package, each analysis run spends credits, no free tier at all. The ledger itself is real and tested (an append-only, self-verifying log of every purchase/spend) — what's missing is a payment provider (Razorpay) to actually fund a balance, and the gating check in the analysis endpoint itself.
+- Frontend has 141 tests to the backend's 171. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -106,6 +107,10 @@ The app comes up at `http://localhost:3000` and expects the backend at `http://l
 | `POSTGRES_HOST` / `PORT` / `DB` / `USER` / `PASSWORD` | Used to build the DSN if `DATABASE_URL` is unset |
 | `ALLOWED_ORIGINS` | Comma-separated CORS origins (defaults to `http://localhost:3000`) |
 | `GITHUB_TOKEN` | Optional; required for private repos and for publishing reviews, and raises GitHub's anonymous rate limit for public repos |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | From a GitHub OAuth App (not the same thing as `GITHUB_TOKEN`) - required for "Sign in with GitHub" to work at all |
+| `GITHUB_OAUTH_REDIRECT_URI` | Must exactly match the OAuth App's configured callback URL |
+| `FRONTEND_URL` | Where to redirect the browser after a successful login |
+| `SECRET_KEY` | Signs session tokens. The default is dev-only and insecure - must be overridden before any real deployment |
 | `LLM_PROVIDER` | `openai_compatible` (default) or unset/empty to disable the AI reviewer |
 | `LLM_API_KEY` / `OPENAI_API_KEY` | API key for the LLM provider (either name works) |
 | `LLM_BASE_URL` | Defaults to `https://api.openai.com/v1`; point this at any OpenAI-compatible endpoint |
@@ -118,6 +123,10 @@ All routes are under `/api/v1`.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Liveness check |
+| GET | `/auth/github/login` | Redirect to GitHub's OAuth consent screen |
+| GET | `/auth/github/callback` | OAuth callback - exchanges the code, finds/creates the user, sets the session cookie |
+| GET | `/auth/me` | The logged-in user, or 401 |
+| POST | `/auth/logout` | Clear the session cookie |
 | GET / POST | `/repositories` | List / create repositories |
 | GET / PUT / DELETE | `/repositories/{id}` | Read, update, or remove a repository |
 | POST | `/repositories/{id}/sync` | Sync metadata, PRs, changed files, and diffs from GitHub |
@@ -138,14 +147,14 @@ All routes are under `/api/v1`.
 
 ```bash
 cd backend
-pytest          # 134 tests, ~2s, no real network calls
+pytest          # 171 tests, ~2s, no real network calls
 ```
 
 Every backend test that would otherwise hit GitHub or an LLM provider uses a fake client (`tests/factories.py`) instead — the suite is fully deterministic and safe to run without credentials.
 
 ```bash
 cd frontend
-npm test             # vitest run — 137 tests, jsdom, no real network calls
+npm test             # vitest run — 141 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
@@ -163,7 +172,7 @@ backend/
     models/          # SQLAlchemy ORM models
     schemas/         # Pydantic request/response contracts
   migrations/        # Alembic revision history
-  tests/             # 134 tests, fakes for GitHub and the LLM provider
+  tests/             # 171 tests, fakes for GitHub and the LLM provider
 
 frontend/
   src/
