@@ -5,10 +5,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
-# Free accounts get the deterministic rule engine only; the AI reviewer is
-# gated behind "paid" (see services/plan_service.py once billing is wired
-# up). This is the only two values that currently exist - no annual/team
-# tiers yet.
+# Superseded by the credit-based model (see services/credit_service.py):
+# there is no free tier at all - every analysis run, rule-engine or AI,
+# requires a positive credit balance, regardless of this value. `plan` is
+# kept as a column (no migration to drop it yet) in case a future need
+# for an account-type distinction (e.g. individual vs. team) shows up, but
+# nothing currently reads it to decide what a user can do.
 PLAN_FREE = "free"
 PLAN_PAID = "paid"
 
@@ -24,6 +26,12 @@ class User(Base):
     github_id: Mapped[int] = mapped_column(BigInteger, nullable=False, unique=True, index=True)
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     plan: Mapped[str] = mapped_column(String(20), nullable=False, server_default=PLAN_FREE)
+    # The actual gating mechanism: a user needs credits_balance > 0 (and
+    # enough for the specific action's cost) before any analysis can run.
+    # Always kept equal to the sum of this user's credit_transactions - never
+    # written to directly outside credit_service, which updates both inside
+    # one DB transaction so they can't drift apart.
+    credits_balance: Mapped[int] = mapped_column(nullable=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -33,3 +41,6 @@ class User(Base):
     )
 
     repositories = relationship("Repository", back_populates="owner_user")
+    credit_transactions = relationship(
+        "CreditTransaction", back_populates="user", order_by="CreditTransaction.created_at.desc()"
+    )

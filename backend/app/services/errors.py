@@ -100,3 +100,14 @@ class PullRequestChangedSinceAnalysisError(ConflictError):
 
 class AnalysisRunMismatchError(ConflictError):
     pass
+
+
+class UserNotFoundError(NotFoundError):
+    pass
+
+
+class InsufficientCreditsError(ServiceError):
+    """Raised when an action's cost exceeds the user's credits_balance.
+    Not a ConflictError - the request isn't in conflict with existing
+    state, it's a real precondition that payment resolves (maps to
+    HTTP 402 Payment Required, not 409)."""
