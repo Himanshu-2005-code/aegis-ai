@@ -129,3 +129,30 @@ def test_webhook_endpoint_400s_for_a_bad_signature(client, monkeypatch):
     )
 
     assert response.status_code == 400
+
+
+def test_list_transactions_endpoint_requires_login(client):
+    response = client.get("/api/v1/billing/transactions")
+
+    assert response.status_code == 401
+
+
+def test_list_transactions_endpoint_returns_only_the_logged_in_users_history(client, db_session, monkeypatch):
+    _configure_razorpay(monkeypatch, key_secret="test_secret")
+    order_id = _fake_razorpay_order(monkeypatch)
+    create_authenticated_user(db_session, client, credits_balance=0)
+    created = client.post("/api/v1/billing/orders", json={"package_id": "starter"}).json()
+    signature = hmac.new(b"test_secret", f"{order_id}|pay_1".encode(), hashlib.sha256).hexdigest()
+    client.post(
+        "/api/v1/billing/verify",
+        json={"razorpay_order_id": order_id, "razorpay_payment_id": "pay_1", "razorpay_signature": signature},
+    )
+
+    response = client.get("/api/v1/billing/transactions")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["amount"] == created["credits"]
+    assert data[0]["reason"] == "purchase"
+    assert data[0]["reference"] == "razorpay:pay_1"

@@ -1,8 +1,19 @@
 import client from './client';
-import type { ApiCreateOrderResponse, ApiCreditOrder, ApiCreditPackage, RazorpayPaymentResponse } from './types';
+import type {
+  ApiCreateOrderResponse,
+  ApiCreditOrder,
+  ApiCreditPackage,
+  ApiCreditTransaction,
+  RazorpayPaymentResponse,
+} from './types';
 
 export async function listCreditPackages(): Promise<ApiCreditPackage[]> {
   const response = await client.get<ApiCreditPackage[]>('/billing/packages');
+  return response.data;
+}
+
+export async function listCreditTransactions(): Promise<ApiCreditTransaction[]> {
+  const response = await client.get<ApiCreditTransaction[]>('/billing/transactions');
   return response.data;
 }
 

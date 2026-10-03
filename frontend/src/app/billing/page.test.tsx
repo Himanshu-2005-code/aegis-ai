@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCurrentUser } from '../../lib/api/auth';
-import { createCreditOrder, listCreditPackages, verifyCreditPayment } from '../../lib/api/billing';
+import { createCreditOrder, listCreditPackages, listCreditTransactions, verifyCreditPayment } from '../../lib/api/billing';
 import { loadRazorpayCheckoutScript } from '../../lib/razorpay/loadCheckoutScript';
-import type { ApiCreateOrderResponse, ApiCreditPackage } from '../../lib/api/types';
+import type { ApiCreateOrderResponse, ApiCreditPackage, ApiCreditTransaction } from '../../lib/api/types';
 import BillingPage from './page';
 
 vi.mock('next/navigation', () => ({
@@ -20,6 +20,7 @@ vi.mock('../../lib/api/billing', () => ({
   listCreditPackages: vi.fn(),
   createCreditOrder: vi.fn(),
   verifyCreditPayment: vi.fn(),
+  listCreditTransactions: vi.fn(),
 }));
 
 vi.mock('../../lib/razorpay/loadCheckoutScript', () => ({
@@ -30,6 +31,7 @@ const mockedGetCurrentUser = vi.mocked(getCurrentUser);
 const mockedListCreditPackages = vi.mocked(listCreditPackages);
 const mockedCreateCreditOrder = vi.mocked(createCreditOrder);
 const mockedVerifyCreditPayment = vi.mocked(verifyCreditPayment);
+const mockedListCreditTransactions = vi.mocked(listCreditTransactions);
 const mockedLoadCheckoutScript = vi.mocked(loadRazorpayCheckoutScript);
 
 function makePackage(overrides: Partial<ApiCreditPackage> = {}): ApiCreditPackage {
@@ -52,6 +54,18 @@ function makeOrder(overrides: Partial<ApiCreateOrderResponse> = {}): ApiCreateOr
   };
 }
 
+function makeTransaction(overrides: Partial<ApiCreditTransaction> = {}): ApiCreditTransaction {
+  return {
+    id: 1,
+    amount: 500,
+    reason: 'purchase',
+    reference: 'razorpay:pay_1',
+    balance_after: 500,
+    created_at: '2026-01-01T00:00:00Z',
+    ...overrides,
+  };
+}
+
 describe('BillingPage', () => {
   let razorpayInstances: Array<{ options: Record<string, unknown>; open: ReturnType<typeof vi.fn> }>;
 
@@ -61,6 +75,8 @@ describe('BillingPage', () => {
     mockedListCreditPackages.mockReset();
     mockedCreateCreditOrder.mockReset();
     mockedVerifyCreditPayment.mockReset();
+    mockedListCreditTransactions.mockReset();
+    mockedListCreditTransactions.mockResolvedValue([]);
     mockedLoadCheckoutScript.mockReset();
     mockedLoadCheckoutScript.mockResolvedValue(undefined);
 
@@ -167,5 +183,48 @@ describe('BillingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Buy' }));
 
     await waitFor(() => expect(screen.getByText('Billing is not configured on this server yet.')).toBeInTheDocument());
+  });
+
+  it('shows the real transaction history from the backend', async () => {
+    mockedListCreditPackages.mockResolvedValueOnce([makePackage()]);
+    mockedListCreditTransactions.mockResolvedValueOnce([
+      makeTransaction({ id: 1, amount: 500, reason: 'purchase' }),
+      makeTransaction({ id: 2, amount: -10, reason: 'analysis_run', reference: 'pull_request:1' }),
+    ]);
+
+    render(<BillingPage />);
+
+    await waitFor(() => expect(screen.getByText('Purchase')).toBeInTheDocument());
+    expect(screen.getByText('+500')).toBeInTheDocument();
+    expect(screen.getByText('Analysis run')).toBeInTheDocument();
+    expect(screen.getByText('-10')).toBeInTheDocument();
+  });
+
+  it('shows an empty state for a logged-out visitor with no transaction history', async () => {
+    mockedListCreditPackages.mockResolvedValueOnce([makePackage()]);
+
+    render(<BillingPage />);
+
+    await waitFor(() => expect(screen.getByText('Log in with GitHub to see your credit history.')).toBeInTheDocument());
+  });
+
+  it('shows an empty state for a logged-in user with no transactions yet', async () => {
+    mockedGetCurrentUser.mockReset();
+    // AuthStatus (rendered inside Shell) also calls getCurrentUser() on its
+    // own mount, independently of BillingPage's own call - a persistent
+    // value covers both, where a *Once value would only satisfy the first.
+    mockedGetCurrentUser.mockResolvedValue({
+      id: 1,
+      username: 'octocat',
+      email: 'octocat@example.com',
+      avatar_url: null,
+      credits_balance: 0,
+      created_at: '2026-01-01T00:00:00Z',
+    });
+    mockedListCreditPackages.mockResolvedValueOnce([makePackage()]);
+
+    render(<BillingPage />);
+
+    await waitFor(() => expect(screen.getByText('No credit activity yet.')).toBeInTheDocument());
   });
 });

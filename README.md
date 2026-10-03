@@ -29,7 +29,7 @@ Two things motivated the design:
 - There's no deployment; it runs locally today.
 - GitHub login exists ("Sign in with GitHub", session cookie, the whole flow) and gates the one feature that costs money: starting an analysis run (`POST /pulls/{id}/analysis`) requires a logged-in user and a sufficient credit balance (402 if not, 401 if not logged in at all). Everything else — browsing repositories, PRs, past findings — is still visible to anyone, logged in or not.
 - The intended monetization is credit-based, not a flat subscription: buy a package, each analysis run spends credits, no free tier at all. Both halves are real and tested — the ledger (an append-only, self-verifying log of every purchase/spend, with a charge refunded if an analysis run never actually completes) and the Razorpay billing flow itself (order creation, checkout, signature-verified confirmation) — but entirely against a fake Razorpay in the test suite. **Nothing has gone through a real Razorpay account yet** - that needs a Razorpay account and real `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`/`RAZORPAY_WEBHOOK_SECRET` values, same as the GitHub OAuth App did for login.
-- Frontend has 149 tests to the backend's 208. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
+- Frontend has 152 tests to the backend's 214. Every page has baseline coverage, and the components with real logic (CountUp's animation, RepositoryCard's sync action, Dropdown's open/close/outside-click/Escape handling, Shell's active-route logic) are tested directly rather than only incidentally through a page test. Still not exhaustive - mostly presentational components (Badge, Card, EmptyState, the various skeletons) have no dedicated test of their own, and the PR review workspace page's live-polling setInterval (refreshes an in-progress analysis run every 2.5s) is untested - the real backend's analysis preparation is synchronous today, so that code path is defensive for a future async queue rather than something normal operation exercises.
 - It does not clone repositories or execute any code from them.
 
 ## Architecture
@@ -148,20 +148,21 @@ All routes are under `/api/v1`.
 | GET | `/billing/packages` | List the fixed credit packages available for purchase |
 | POST | `/billing/orders` | Create a Razorpay order for a package (requires login) |
 | POST | `/billing/verify` | Confirm a completed checkout and credit the account (requires login) |
+| GET | `/billing/transactions` | The logged-in user's own credit ledger history, newest first (requires login) |
 | POST | `/billing/webhook` | Razorpay's server-to-server payment confirmation (signature-verified, no session) |
 
 ## Testing
 
 ```bash
 cd backend
-pytest          # 208 tests, ~2s, no real network calls
+pytest          # 214 tests, ~2s, no real network calls
 ```
 
 Every backend test that would otherwise hit GitHub or an LLM provider uses a fake client (`tests/factories.py`) instead — the suite is fully deterministic and safe to run without credentials.
 
 ```bash
 cd frontend
-npm test             # vitest run — 149 tests, jsdom, no real network calls
+npm test             # vitest run — 152 tests, jsdom, no real network calls
 npm run type-check   # tsc --noEmit
 npm run build        # production build
 ```
@@ -179,7 +180,7 @@ backend/
     models/          # SQLAlchemy ORM models
     schemas/         # Pydantic request/response contracts
   migrations/        # Alembic revision history
-  tests/             # 208 tests, fakes for GitHub, Razorpay, and the LLM provider
+  tests/             # 214 tests, fakes for GitHub, Razorpay, and the LLM provider
 
 frontend/
   src/

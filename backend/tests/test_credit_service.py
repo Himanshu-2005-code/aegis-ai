@@ -8,7 +8,13 @@ from app.models.credit_transaction import (
     CreditTransaction,
 )
 from app.models.user import User
-from app.services.credit_service import add_credits, deduct_credits, get_balance, refund_credits
+from app.services.credit_service import (
+    add_credits,
+    deduct_credits,
+    get_balance,
+    list_transactions_for_user,
+    refund_credits,
+)
 from app.services.errors import InsufficientCreditsError, UserNotFoundError
 
 
@@ -140,3 +146,41 @@ def test_ledger_stays_internally_consistent_across_a_sequence_of_transactions(db
     assert [t.amount for t in transactions] == [100, -30, 20, -10]
     assert sum(t.amount for t in transactions) == get_balance(db_session, user.id) == 80
     assert transactions[-1].balance_after == get_balance(db_session, user.id)
+
+
+def test_list_transactions_for_user_orders_newest_first(db_session):
+    user = _make_user(db_session)
+    add_credits(db_session, user.id, 100)
+    deduct_credits(db_session, user.id, 30)
+
+    transactions = list_transactions_for_user(db_session, user.id)
+
+    assert [t.amount for t in transactions] == [-30, 100]
+
+
+def test_list_transactions_for_user_only_returns_that_users_rows(db_session):
+    user = _make_user(db_session)
+    other = _make_user(db_session, username="other", email="other@example.com", github_id=2)
+    add_credits(db_session, user.id, 100)
+    add_credits(db_session, other.id, 50)
+
+    transactions = list_transactions_for_user(db_session, user.id)
+
+    assert len(transactions) == 1
+    assert transactions[0].user_id == user.id
+
+
+def test_list_transactions_for_user_respects_the_limit(db_session):
+    user = _make_user(db_session)
+    for _ in range(5):
+        add_credits(db_session, user.id, 1)
+
+    transactions = list_transactions_for_user(db_session, user.id, limit=2)
+
+    assert len(transactions) == 2
+
+
+def test_list_transactions_for_user_is_empty_for_a_user_with_no_transactions(db_session):
+    user = _make_user(db_session)
+
+    assert list_transactions_for_user(db_session, user.id) == []

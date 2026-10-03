@@ -9,17 +9,27 @@ import Button from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import LoadingState from '../../components/ui/LoadingState';
 import { getCurrentUser } from '../../lib/api/auth';
-import { createCreditOrder, listCreditPackages, verifyCreditPayment } from '../../lib/api/billing';
+import { createCreditOrder, listCreditPackages, listCreditTransactions, verifyCreditPayment } from '../../lib/api/billing';
 import { loadRazorpayCheckoutScript } from '../../lib/razorpay/loadCheckoutScript';
-import type { ApiCreditPackage, RazorpayPaymentResponse } from '../../lib/api/types';
+import type { ApiCreditPackage, ApiCreditTransaction, RazorpayPaymentResponse } from '../../lib/api/types';
 
 type PurchaseState = 'idle' | 'starting' | 'awaiting-payment' | 'verifying' | 'success' | 'error';
 
 type RazorpayCheckoutInstance = { open: () => void };
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayCheckoutInstance;
 
+const TRANSACTION_REASON_LABELS: Record<string, string> = {
+  purchase: 'Purchase',
+  analysis_run: 'Analysis run',
+  analysis_refund: 'Refund',
+};
+
 function formatRupees(amountPaise: number): string {
   return `₹${(amountPaise / 100).toLocaleString('en-IN')}`;
+}
+
+function formatSignedAmount(amount: number): string {
+  return amount > 0 ? `+${amount}` : `${amount}`;
 }
 
 export default function BillingPage() {
@@ -30,6 +40,8 @@ export default function BillingPage() {
   const [activePackageId, setActivePackageId] = useState<string | null>(null);
   const [purchaseState, setPurchaseState] = useState<PurchaseState>('idle');
   const [purchaseMessage, setPurchaseMessage] = useState('');
+  const [transactions, setTransactions] = useState<ApiCreditTransaction[]>([]);
+  const [transactionsLoading, setTransactionsLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
@@ -51,6 +63,18 @@ export default function BillingPage() {
       })
       .catch(() => {
         if (isMounted) setIsLoggedIn(false);
+      });
+
+    listCreditTransactions()
+      .then((fetchedTransactions) => {
+        if (isMounted) setTransactions(fetchedTransactions);
+      })
+      .catch(() => {
+        // Not logged in, or the backend is unreachable - either way there
+        // is no history to show, which the empty state already covers.
+      })
+      .finally(() => {
+        if (isMounted) setTransactionsLoading(false);
       });
 
     return () => {
@@ -169,6 +193,38 @@ export default function BillingPage() {
             <CardContent className="space-y-2 text-sm text-[var(--aegis-muted)]">
               <p>Each analysis run spends a fixed number of credits. There is no free tier - every run, rule-engine or AI, requires a positive balance.</p>
               <p>Payments are processed by Razorpay. Aegis never sees or stores your card details.</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Activity</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {transactionsLoading ? (
+                <LoadingState label="Loading activity" />
+              ) : transactions.length === 0 ? (
+                <p className="text-sm text-[var(--aegis-muted)]">
+                  {isLoggedIn ? 'No credit activity yet.' : 'Log in with GitHub to see your credit history.'}
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {transactions.map((transaction) => (
+                    <li
+                      key={transaction.id}
+                      className="flex items-center justify-between gap-3 rounded-md border border-paper/10 bg-paper/[0.02] px-3 py-2 text-sm"
+                    >
+                      <div>
+                        <p className="text-[var(--aegis-text)]">{TRANSACTION_REASON_LABELS[transaction.reason] ?? transaction.reason}</p>
+                        <p className="text-xs text-[var(--aegis-muted)]">{new Date(transaction.created_at).toLocaleString()}</p>
+                      </div>
+                      <span className={transaction.amount > 0 ? 'text-[var(--aegis-radar)]' : 'text-[var(--aegis-muted)]'}>
+                        {formatSignedAmount(transaction.amount)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
         </aside>

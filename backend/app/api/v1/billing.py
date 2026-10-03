@@ -10,6 +10,7 @@ from app.schemas.billing import (
     CreateOrderResponse,
     CreditOrderResponse,
     CreditPackageResponse,
+    CreditTransactionResponse,
     VerifyPaymentRequest,
 )
 from app.services.billing_service import (
@@ -18,6 +19,7 @@ from app.services.billing_service import (
     list_packages,
     verify_and_credit_payment,
 )
+from app.services.credit_service import list_transactions_for_user
 from app.services.errors import (
     OrderNotFoundError,
     PackageNotFoundError,
@@ -74,6 +76,14 @@ def verify_payment_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except PaymentVerificationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.get("/transactions", response_model=list[CreditTransactionResponse])
+def list_transactions_endpoint(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[CreditTransactionResponse]:
+    return list_transactions_for_user(db, current_user.id)
 
 
 @router.post("/webhook", status_code=status.HTTP_200_OK)

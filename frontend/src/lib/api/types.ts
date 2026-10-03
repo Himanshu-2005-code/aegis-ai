@@ -248,3 +248,12 @@ export type RazorpayPaymentResponse = {
   razorpay_payment_id: string;
   razorpay_signature: string;
 };
+
+export type ApiCreditTransaction = {
+  id: number;
+  amount: number;
+  reason: string;
+  reference: string | null;
+  balance_after: number;
+  created_at: string;
+};
