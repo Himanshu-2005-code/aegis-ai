@@ -40,6 +40,16 @@ class Settings(BaseSettings):
     # GitHub OAuth App - GitHub rejects the exchange otherwise.
     GITHUB_OAUTH_REDIRECT_URI: str = "http://127.0.0.1:8000/api/v1/auth/github/callback"
 
+    # Razorpay: funds a user's credit balance (see services/billing_service.py).
+    # Empty by default - billing_service.create_order refuses to run
+    # without real keys rather than silently pretending to create an order.
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = ""
+    # Signs the Razorpay webhook payload - set to whatever secret is
+    # configured for the webhook in the Razorpay dashboard, or inbound
+    # webhook calls are rejected (see api/v1/billing.py).
+    RAZORPAY_WEBHOOK_SECRET: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,

@@ -44,3 +44,6 @@ class User(Base):
     credit_transactions = relationship(
         "CreditTransaction", back_populates="user", order_by="CreditTransaction.created_at.desc()"
     )
+    credit_orders = relationship(
+        "CreditOrder", back_populates="user", order_by="CreditOrder.created_at.desc()"
+    )

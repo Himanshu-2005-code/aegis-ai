@@ -27,6 +27,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Repositories', href: '/repositories' },
   { label: 'Pull Requests', href: '/pull-requests' },
   { label: 'Import Repository', href: '/import' },
+  { label: 'Billing', href: '/billing' },
 ];
 
 function AegisMark({ className }: { className?: string }) {

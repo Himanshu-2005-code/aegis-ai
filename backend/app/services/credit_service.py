@@ -26,6 +26,16 @@ def get_balance(db: Session, user_id: int) -> int:
     return user.credits_balance
 
 
+def list_transactions_for_user(db: Session, user_id: int, *, limit: int = 50) -> list[CreditTransaction]:
+    statement = (
+        select(CreditTransaction)
+        .where(CreditTransaction.user_id == user_id)
+        .order_by(CreditTransaction.created_at.desc(), CreditTransaction.id.desc())
+        .limit(limit)
+    )
+    return list(db.scalars(statement).all())
+
+
 def add_credits(db: Session, user_id: int, amount: int, reference: str | None = None) -> CreditTransaction:
     """Credits a purchase. `amount` must be positive - this is always an
     increase; see deduct_credits for spends."""

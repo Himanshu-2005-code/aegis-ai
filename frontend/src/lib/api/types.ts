@@ -219,3 +219,41 @@ export type ApiUser = {
   credits_balance: number;
   created_at: string;
 };
+
+export type ApiCreditPackage = {
+  id: string;
+  label: string;
+  credits: number;
+  amount_paise: number;
+};
+
+export type ApiCreditOrder = {
+  id: number;
+  package_id: string;
+  credits: number;
+  amount_paise: number;
+  currency: string;
+  razorpay_order_id: string;
+  status: string;
+  created_at: string;
+  paid_at: string | null;
+};
+
+export type ApiCreateOrderResponse = ApiCreditOrder & {
+  razorpay_key_id: string;
+};
+
+export type RazorpayPaymentResponse = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+export type ApiCreditTransaction = {
+  id: number;
+  amount: number;
+  reason: string;
+  reference: string | null;
+  balance_after: number;
+  created_at: string;
+};
