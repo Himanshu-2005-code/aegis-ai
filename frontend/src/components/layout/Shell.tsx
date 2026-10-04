@@ -146,8 +146,8 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-20 border-b border-paper/10 bg-aegis-surface/80 px-4 py-3 backdrop-blur md:px-6 lg:px-8">
             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-aegis-accent/70 via-aegis-accent2/30 to-transparent" />
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <Button
                   variant="icon"
                   size="sm"
@@ -167,15 +167,15 @@ export default function Shell({ children, title, subtitle, headerActions }: Shel
                     <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
                   </svg>
                 </Button>
-                <div>
+                <div className="min-w-0">
                   <p className="hud-label">
                     <span className="text-[var(--aegis-accent)]">&#9650;</span> Aegis Command
                   </p>
                   <h1 className="hud-title text-2xl">{title || activeItem?.label || 'Aegis'}</h1>
-                  {subtitle ? <p className="text-xs text-[var(--aegis-muted)]">{subtitle}</p> : null}
+                  {subtitle ? <p className="hidden text-xs text-[var(--aegis-muted)] sm:block">{subtitle}</p> : null}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {headerActions}
                 <Dropdown
                   trigger={
