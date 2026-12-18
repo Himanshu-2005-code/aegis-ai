@@ -19,6 +19,7 @@ type RazorpayCheckoutInstance = { open: () => void };
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayCheckoutInstance;
 
 const TRANSACTION_REASON_LABELS: Record<string, string> = {
+  signup_grant: 'Free sign-up credits',
   purchase: 'Purchase',
   analysis_run: 'Analysis run',
   analysis_refund: 'Refund',

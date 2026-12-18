@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     # webhook calls are rejected (see api/v1/billing.py).
     RAZORPAY_WEBHOOK_SECRET: str = ""
 
+    # Credits given once to every new account, so people can try an
+    # analysis before any payment exists (e.g. a free demo deploy with no
+    # Razorpay keys). 0 keeps the original "no free tier" behavior.
+    SIGNUP_FREE_CREDITS: int = 0
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,

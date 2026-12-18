@@ -4,6 +4,7 @@ import jwt
 import pytest
 
 from app.core.config import settings
+from app.models.credit_transaction import REASON_SIGNUP_GRANT, CreditTransaction
 from app.models.user import User
 from app.services.auth_service import (
     JWT_ALGORITHM,
@@ -71,6 +72,22 @@ def test_find_or_create_user_creates_a_new_user_with_a_zero_balance(db_session):
     assert user.username == "octocat"
     assert user.email == "octocat@example.com"
     assert user.credits_balance == 0
+
+
+def test_find_or_create_user_grants_signup_credits_once_when_configured(db_session, monkeypatch):
+    monkeypatch.setattr(settings, "SIGNUP_FREE_CREDITS", 30)
+
+    user = find_or_create_user(
+        db_session, github_id=583231, username="octocat", email="octocat@example.com", avatar_url=None
+    )
+    again = find_or_create_user(
+        db_session, github_id=583231, username="octocat", email="octocat@example.com", avatar_url=None
+    )
+
+    assert user.credits_balance == 30
+    assert again.credits_balance == 30
+    grants = db_session.query(CreditTransaction).filter_by(user_id=user.id).all()
+    assert [(t.amount, t.reason, t.balance_after) for t in grants] == [(30, REASON_SIGNUP_GRANT, 30)]
 
 
 def test_find_or_create_user_falls_back_to_a_noreply_email_when_github_has_none(db_session):

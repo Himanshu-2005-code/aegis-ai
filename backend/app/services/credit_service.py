@@ -5,6 +5,7 @@ from app.models.credit_transaction import (
     REASON_ANALYSIS_REFUND,
     REASON_ANALYSIS_RUN,
     REASON_PURCHASE,
+    REASON_SIGNUP_GRANT,
     CreditTransaction,
 )
 from app.models.user import User
@@ -42,6 +43,14 @@ def add_credits(db: Session, user_id: int, amount: int, reference: str | None = 
     if amount <= 0:
         raise ValueError("add_credits amount must be positive")
     return _record_transaction(db, user_id, amount, REASON_PURCHASE, reference)
+
+
+def grant_signup_credits(db: Session, user_id: int, amount: int) -> CreditTransaction:
+    """Gives a new account its one-time free credits. Logged with its own
+    reason, not as a purchase, since no money changed hands."""
+    if amount <= 0:
+        raise ValueError("grant_signup_credits amount must be positive")
+    return _record_transaction(db, user_id, amount, REASON_SIGNUP_GRANT, None)
 
 
 def deduct_credits(db: Session, user_id: int, amount: int, reference: str | None = None) -> CreditTransaction:

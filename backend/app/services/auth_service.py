@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.user import User
+from app.services.credit_service import grant_signup_credits
 from app.services.errors import InvalidSessionError
 
 SESSION_COOKIE_NAME = "aegis_session"
@@ -84,4 +85,7 @@ def find_or_create_user(
         return existing
 
     db.refresh(user)
+    if settings.SIGNUP_FREE_CREDITS > 0:
+        grant_signup_credits(db, user.id, settings.SIGNUP_FREE_CREDITS)
+        db.refresh(user)
     return user

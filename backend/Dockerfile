@@ -1,6 +1,6 @@
 # Production image for the Aegis AI backend. Works as-is on any host that
 # runs an arbitrary container with a $PORT env var (Render, Railway, Fly.io).
-FROM python:3.14-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 

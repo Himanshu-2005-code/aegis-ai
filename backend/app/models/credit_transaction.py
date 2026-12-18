@@ -14,6 +14,8 @@ from app.db.base import Base
 REASON_PURCHASE = "purchase"
 REASON_ANALYSIS_RUN = "analysis_run"
 REASON_ANALYSIS_REFUND = "analysis_refund"
+# Free credits granted once when an account is created (SIGNUP_FREE_CREDITS).
+REASON_SIGNUP_GRANT = "signup_grant"
 
 
 class CreditTransaction(Base):

@@ -1,10 +1,9 @@
 # Render "Blueprint" config: connect this repo on render.com and it reads
-# this file to provision the backend automatically. Nothing here costs
-# anything or does anything until you actually connect a Render account to
-# this repo - it's just the deploy recipe.
+# this file to create the backend. Free plan: the service sleeps after
+# about 15 idle minutes and takes up to a minute to wake on the next request.
 #
-# The frontend is deployed separately on Vercel (Next.js's own platform),
-# not through this file.
+# The frontend is deployed separately on Vercel and forwards /api/v1 to this
+# service (see frontend/next.config.mjs and DEPLOYMENT.md).
 services:
   - type: web
     name: aegis-ai-backend
@@ -12,15 +11,36 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     plan: free
+    healthCheckPath: /api/v1/health
     envVars:
-      # DATABASE_URL: point this at a managed Postgres instance (Render's
-      # own Postgres add-on, or an external one like Supabase/Neon).
+      # Postgres connection string, e.g. from a free Neon project.
       - key: DATABASE_URL
+        sync: false
+      - key: DEBUG
+        value: "false"
+      # Signs session cookies. Render generates a random value once.
+      - key: SECRET_KEY
+        generateValue: true
+      # The Vercel site's URL, e.g. https://aegis-ai.vercel.app
+      - key: FRONTEND_URL
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      # GitHub OAuth App (login). Callback URL:
+      # <FRONTEND_URL>/api/v1/auth/github/callback
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_OAUTH_REDIRECT_URI
+        sync: false
+      # Token used to read repositories and post reviews.
       - key: GITHUB_TOKEN
         sync: false
+      # Free credits for each new account, so the demo works without Razorpay.
+      - key: SIGNUP_FREE_CREDITS
+        value: "50"
+      # Optional: AI reviewer. Without a key, analyses use the rule engine only.
       - key: LLM_PROVIDER
         value: openai_compatible
       - key: LLM_API_KEY
@@ -29,5 +49,10 @@ services:
         value: https://api.openai.com/v1
       - key: LLM_MODEL
         value: gpt-4o-mini
-      - key: DEBUG
-        value: "false"
+      # Optional: Razorpay. Leave empty on a free demo; buying credits is then refused.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
