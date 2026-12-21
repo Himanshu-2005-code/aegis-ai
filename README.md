@@ -1,5 +1,7 @@
 # Aegis AI
 
+> **Status: work in progress.** Core features are working; deployment and new features are still being built.
+
 Aegis AI is an automated code-review platform for GitHub pull requests. It syncs a repository's pull requests and diffs into its own database, runs a two-stage analysis pipeline over each PR (a deterministic rule engine plus an optional, output-validated LLM reviewer), and can publish the results back to GitHub as a real pull-request review — one comment thread per finding, on the exact file and line it applies to.
 
 It's a full-stack project: a FastAPI + PostgreSQL backend and a Next.js + TypeScript frontend, built with a deliberate emphasis on typed contracts, layered architecture, and treating both GitHub and the LLM provider as untrusted external systems whose output is always validated before it's trusted or persisted.
